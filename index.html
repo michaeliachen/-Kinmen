@@ -1,0 +1,2383 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>金門20屆馬拉松｜旅伴互動行程表</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome 6.5.1 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Leaflet 1.9.4 CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Tone.js 14.8.49 (內建八音盒背景音樂合成播放) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Huninn & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Huninn', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        kinmen: {
+                            brick: '#9E7B78',
+                            gold: '#C9B39B',
+                            ocean: '#6B828E',
+                            sage: '#8A9A86',
+                            sand: '#F2EFE9',
+                            dark: '#4A4E54'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #C8C2BA; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #A39B91; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .card-transition { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .custom-marker {
+            background-color: #6B828E;
+            color: white;
+            font-weight: 700;
+            font-size: 12px;
+            border-radius: 9999px;
+            border: 2px solid #F2EFE9;
+            box-shadow: 0 2px 6px rgba(74, 78, 84, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .backup-marker {
+            background-color: #C9B39B;
+            color: #4A4E54;
+            font-weight: 700;
+            font-size: 11px;
+            border-radius: 9999px;
+            border: 2px solid #F2EFE9;
+            box-shadow: 0 2px 6px rgba(74, 78, 84, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .leaflet-popup-content-wrapper { border-radius: 12px; font-family: 'Huninn', 'Inter', sans-serif; }
+        .timer-digit {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.08);
+            backdrop-filter: blur(4px);
+        }
+        @keyframes walkerBounce {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .walker-bob {
+            animation: walkerBounce 0.65s ease-in-out infinite;
+        }
+        body.storybook-bg {
+            background-color: #F4F0E8;
+            background-image: radial-gradient(#D9D1C5 0.9px, transparent 0.9px);
+            background-size: 18px 18px;
+        }
+        .storybook-card {
+            border-radius: 1.25rem;
+            box-shadow: 0 3px 0 #E4DDD2;
+        }
+        .storybook-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 5px 0 #DCD3C6;
+        }
+    </style>
+</head>
+<body class="storybook-bg text-[#4A4E54] min-h-screen flex flex-col font-sans">
+
+    <!-- 頂部 Header -->
+    <header class="bg-gradient-to-br from-[#6A7E87] via-[#7A8F99] to-[#8C9FA8] text-white shadow-sm border-b-4 border-[#DCD3C6]/60">
+        <div class="max-w-4xl mx-auto px-4 py-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <!-- 手繪金門特色插畫徽章 -->
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 rounded-2xl bg-white/15 border border-white/25 p-1.5 flex items-center justify-center shadow-inner">
+                        <svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="20" cy="20" r="8" fill="#DFD3C3"/>
+                            <g transform="translate(52, 18) rotate(-12)">
+                                <path d="M-10,0 Q0,-3 10,0 Q0,3 -10,0 Z" fill="#FFFFFF"/>
+                                <path d="M-2,-1 L-6,-6 L-3,-6 L3,-1 Z" fill="#DFD3C3"/>
+                                <path d="M-2,1 L-6,6 L-3,6 L3,1 Z" fill="#DFD3C3"/>
+                            </g>
+                            <path d="M12,50 Q26,44 40,34 Q54,44 68,50 L62,56 Q40,46 18,56 Z" fill="#C89D9C" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+                            <path d="M22,55 L58,55 L58,68 L22,68 Z" fill="#F2EFE9"/>
+                            <rect x="36" y="60" width="8" height="8" rx="1.5" fill="#6B828E"/>
+                            <circle cx="63" cy="60" r="6" fill="#C9B39B"/>
+                            <circle cx="61" cy="59" r="1" fill="#4A4E54"/>
+                            <circle cx="65" cy="59" r="1" fill="#4A4E54"/>
+                            <path d="M8,71 Q20,66 32,71 T56,71 T74,71" fill="none" stroke="#DCE7EC" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 text-xs text-white/85 mb-1">
+                            <span><i class="fa-solid fa-person-running mr-1"></i>2027/01/16 (六) - 01/19 (二)</span>
+                            <span class="bg-white/20 px-2 py-0.5 rounded-full font-medium">4天3夜</span>
+                        </div>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">金門20屆馬拉松・旅伴討論板</h1>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="pullFromCloud(true)" class="inline-flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-medium text-xs sm:text-sm px-3 py-2 rounded-xl transition active:scale-95" title="雲端同步狀態">
+                        <span id="cloudDot" class="w-2 h-2 rounded-full bg-emerald-300 inline-block"></span>
+                        <span id="cloudStatusText">本機儲存</span>
+                    </button>
+                    <button onclick="openMusicModal()" class="inline-flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-medium text-xs sm:text-sm px-3 py-2 rounded-xl transition active:scale-95" title="金門懷舊老歌推薦">
+                        <i class="fa-solid fa-music text-[#DFD3C3]"></i>
+                        <span>背景老歌</span>
+                    </button>
+                    <button onclick="openTop10Modal()" class="inline-flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-medium text-xs sm:text-sm px-3 py-2 rounded-xl transition active:scale-95" title="2025-2026 金門必吃必去十大清單">
+                        <i class="fa-solid fa-trophy text-[#DFD3C3]"></i>
+                        <span>必吃必去</span>
+                    </button>
+                    <button onclick="openSplitModal()" class="inline-flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-medium text-xs sm:text-sm px-3 py-2 rounded-xl transition active:scale-95" title="公費分帳小計算機">
+                        <i class="fa-solid fa-calculator"></i>
+                        <span>分帳</span>
+                    </button>
+                    <button onclick="toggleChecklistModal()" class="inline-flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-medium text-xs sm:text-sm px-3 py-2 rounded-xl transition active:scale-95" title="行前備忘錄與馬拉松打包清單">
+                        <i class="fa-solid fa-list-check"></i>
+                        <span>行前備忘錄</span>
+                    </button>
+                    <button onclick="openSummaryModal()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-[#DFD3C3] hover:bg-[#EAE1D5] text-[#4A4E54] font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-sm transition active:scale-95">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                        <span>匯出討論</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 出發倒數計時器 -->
+            <div class="mt-4 bg-[#3F4B52]/40 border border-white/15 rounded-2xl p-3 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-sm">
+                    <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center text-[#DFD3C3] shadow-inner">
+                        <i class="fa-solid fa-stopwatch text-base"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="relative flex h-2 w-2">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#DFB6B2] opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2 w-2 bg-[#C89D9C]"></span>
+                            </span>
+                            <span class="font-bold tracking-wide text-white text-xs sm:text-sm">距離金門出發倒數</span>
+                        </div>
+                        <p class="text-[11px] text-white/75 mt-0.5 font-mono">TARGET: 2027/01/16 12:00</p>
+                    </div>
+                </div>
+                <div id="countdownTimer" class="flex items-center gap-1.5 sm:gap-2 font-mono">
+                    <div class="timer-digit rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 min-w-[52px] sm:min-w-[60px] text-center">
+                        <div id="cdDays" class="text-lg sm:text-2xl font-bold leading-none text-white">--</div>
+                        <div class="text-[10px] text-[#DFD3C3] mt-1 tracking-wider">DAYS</div>
+                    </div>
+                    <span class="text-white/60 font-bold text-lg pb-3">:</span>
+                    <div class="timer-digit rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 min-w-[46px] sm:min-w-[54px] text-center">
+                        <div id="cdHours" class="text-lg sm:text-2xl font-bold leading-none text-white">--</div>
+                        <div class="text-[10px] text-[#DFD3C3] mt-1 tracking-wider">HRS</div>
+                    </div>
+                    <span class="text-white/60 font-bold text-lg pb-3">:</span>
+                    <div class="timer-digit rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 min-w-[46px] sm:min-w-[54px] text-center">
+                        <div id="cdMinutes" class="text-lg sm:text-2xl font-bold leading-none text-white">--</div>
+                        <div class="text-[10px] text-[#DFD3C3] mt-1 tracking-wider">MIN</div>
+                    </div>
+                    <span class="text-white/60 font-bold text-lg pb-3">:</span>
+                    <div class="timer-digit rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 min-w-[46px] sm:min-w-[54px] text-center">
+                        <div id="cdSeconds" class="text-lg sm:text-2xl font-bold leading-none text-[#F2D2CE]">--</div>
+                        <div class="text-[10px] text-[#DFD3C3] mt-1 tracking-wider">SEC</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 旅伴名稱切換列 -->
+            <div class="mt-3 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                <div class="flex items-center gap-2">
+                    <span class="text-white/80"><i class="fa-solid fa-user-pen mr-1"></i>目前發言身份：</span>
+                    <select id="currentUserSelect" onchange="saveCurrentUser(this.value)"
+                           class="bg-white/20 text-white border border-white/30 rounded-lg px-2.5 py-1 focus:outline-none focus:bg-white focus:text-[#4A4E54] transition font-medium cursor-pointer">
+                        <option value="Michaelia" class="text-[#4A4E54]">Michaelia</option>
+                        <option value="Gloria" class="text-[#4A4E54]">Gloria</option>
+                        <option value="Ada" class="text-[#4A4E54]">Ada</option>
+                    </select>
+                </div>
+                <div class="text-white/85 flex items-center gap-3 text-xs">
+                    <span><i class="fa-solid fa-comment-dots text-[#DFD3C3] mr-1"></i>總結討論: <strong id="totalCommentsCount">0</strong></span>
+                    <span><i class="fa-solid fa-coins text-[#DFD3C3] mr-1"></i>公費紀錄: <strong id="totalExpenseCount">0</strong></span>
+                </div>
+            </div>
+
+            <!-- 金門 1 月天氣提醒 & 一鍵複製集合資訊 -->
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/90 bg-white/10 rounded-xl px-3 py-2 border border-white/15">
+                <div class="flex items-center gap-1.5">
+                    <i class="fa-solid fa-wind text-[#DFD3C3]"></i>
+                    <span>1月金門均溫 <strong>10～16°C</strong>｜海風大建議洋蔥式防風穿搭｜日落約 <strong>17:25</strong></span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button onclick="copyQuickInfo('ED8DFM', '訂位代號 ED8DFM')" class="inline-flex items-center gap-1 bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded-lg transition active:scale-95">
+                        <i class="fa-regular fa-copy text-[10px]"></i><span>複製訂位代號 ED8DFM</span>
+                    </button>
+                    <button onclick="copyQuickInfo('金門原宿-星羽居民宿', '民宿名稱')" class="inline-flex items-center gap-1 bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded-lg transition active:scale-95">
+                        <i class="fa-regular fa-copy text-[10px]"></i><span>複製民宿名稱</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 日期切換 Tabs -->
+    <div class="bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#DCD6CD] sticky top-0 z-20 shadow-sm">
+        <div class="max-w-4xl mx-auto px-2 sm:px-4">
+            <div id="dayTabs" class="flex overflow-x-auto no-scrollbar gap-1.5 py-2.5"></div>
+        </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="max-w-4xl w-full mx-auto px-4 py-6 flex-1">
+        <!-- 當日標題與篩選 -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+            <div>
+                <h2 id="dayTitle" class="text-lg sm:text-xl font-bold text-[#4A4E54]"></h2>
+                <p id="daySubtitle" class="text-xs sm:text-sm text-[#7A7D82] mt-0.5"></p>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+                <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-3 py-1.5 rounded-full font-medium transition bg-[#6B828E] text-white">全部</button>
+                <button onclick="setFilter('food')" data-filter="food" class="filter-btn px-3 py-1.5 rounded-full font-medium transition bg-white border border-[#DCD6CD] text-[#666A70] hover:bg-[#FAF8F5]">美食</button>
+                <button onclick="setFilter('spot')" data-filter="spot" class="filter-btn px-3 py-1.5 rounded-full font-medium transition bg-white border border-[#DCD6CD] text-[#666A70] hover:bg-[#FAF8F5]">景點</button>
+                <button onclick="setFilter('important')" data-filter="important" class="filter-btn px-3 py-1.5 rounded-full font-medium transition bg-white border border-[#DCD6CD] text-[#666A70] hover:bg-[#FAF8F5]">重要/住宿</button>
+            </div>
+        </div>
+
+        <!-- 當日地圖區 -->
+        <div class="bg-white rounded-3xl border-2 border-[#E2DAD0] shadow-[0_4px_0_#E2DAD0] overflow-hidden mb-6">
+            <div class="px-4 py-2.5 bg-[#FAF8F5] border-b border-[#EAE5DC] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-[#4A4E54] flex items-center gap-1.5">
+                    <i class="fa-solid fa-palette text-[#9E7B78]"></i>
+                    當日路線地圖
+                </span>
+                <div class="flex items-center gap-2">
+                    <button id="toggleWalkBtn" onclick="toggleWalkAnimation()" class="inline-flex items-center gap-1 bg-[#EFE3DC] hover:bg-[#E5D3C8] text-[#8C624C] font-medium px-2.5 py-1 rounded-full transition">
+                        <i class="fa-solid fa-pause text-[10px]"></i><span>暫停動畫</span>
+                    </button>
+                    <div class="inline-flex bg-[#EAE5DC] p-0.5 rounded-full">
+                        <button id="btnMapIllustrated" onclick="switchMapMode('illustrated')" class="px-2.5 py-1 rounded-full font-semibold bg-[#6B828E] text-white transition">手繪可愛</button>
+                        <button id="btnMapMarathon" onclick="switchMapMode('marathon')" class="px-2.5 py-1 rounded-full font-medium text-[#666A70] transition">半馬路線</button>
+                        <button id="btnMapReal" onclick="switchMapMode('real')" class="px-2.5 py-1 rounded-full font-medium text-[#666A70] transition">真實地圖</button>
+                    </div>
+                </div>
+            </div>
+            <!-- 手繪插畫可愛版 SVG 地圖 -->
+            <div id="illustratedMapWrap" class="relative w-full h-72 sm:h-80 bg-[#DCE7EC] overflow-hidden">
+                <svg id="cuteMapSvg" viewBox="0 0 800 420" class="w-full h-full select-none" xmlns="http://www.w3.org/2000/svg"></svg>
+                <div class="absolute bottom-2.5 left-3 flex items-center gap-2 bg-white/85 backdrop-blur-sm border border-[#DCD6CD] px-2.5 py-1 rounded-full text-[11px] font-medium text-[#4A4E54] shadow-sm">
+                    <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#C87A7A] text-white text-[8px] flex items-center justify-center">M</span>Michaelia</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#5B8296] text-white text-[8px] flex items-center justify-center">G</span>Gloria</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#6E9472] text-white text-[8px] flex items-center justify-center">A</span>Ada</span>
+                    <span id="walkerLegendText" class="text-[#8C8881] ml-1">三人散步中</span>
+                </div>
+                <div id="cuteMapStatus" class="absolute top-2.5 left-3 bg-white/85 backdrop-blur-sm border border-[#DCD6CD] px-2.5 py-1 rounded-full text-[11px] font-medium text-[#5B6D75] shadow-sm"></div>
+            </div>
+            <!-- 國土測繪中心真實地圖 -->
+            <div id="dayMap" class="w-full h-64 sm:h-80 z-10 hidden"></div>
+        </div>
+
+        <!-- 當日行程列表 -->
+        <div id="itineraryList" class="space-y-3"></div>
+
+        <!-- 提議新增行程點按鈕 -->
+        <div class="mt-5">
+            <button onclick="openAddSpotModal()" class="w-full py-3 rounded-2xl border-2 border-dashed border-[#C8C2BA] text-[#6B828E] hover:bg-white hover:border-[#6B828E] font-medium text-sm transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-plus-circle"></i>
+                <span>這天還想加哪裡？提議新增景點 / 美食</span>
+            </button>
+        </div>
+
+        <!-- 當日順路備案參考 -->
+        <section id="backupSection" class="mt-8 hidden">
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+                <span class="w-6 h-6 rounded-full bg-[#C9B39B] text-[#4A4E54] text-xs font-bold flex items-center justify-center">備</span>
+                <h3 class="font-bold text-[#4A4E54] text-base">當日順路備案參考</h3>
+                <span class="text-xs text-[#8C8881]">（點擊右側按鈕可直接加入這天正式行程與地圖）</span>
+            </div>
+            <div id="backupList" class="space-y-3"></div>
+        </section>
+
+        <!-- 當日總結討論區 -->
+        <section id="dayDiscussionSection" class="mt-8 bg-white rounded-3xl border-2 border-[#E2DAD0] p-5 shadow-[0_4px_0_#E2DAD0]">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-full bg-[#EEF2F4] text-[#6B828E] flex items-center justify-center">
+                        <i class="fa-regular fa-comment-dots"></i>
+                    </div>
+                    <div>
+                        <h3 id="dayDiscussionTitle" class="font-bold text-[#4A4E54] text-base">Day 1 總結討論</h3>
+                        <p class="text-[11px] text-[#8C8881]">大家對這天行程的想法、想刪減或替換的地方都寫在這邊喔！</p>
+                    </div>
+                </div>
+                <span id="dayCommentCount" class="text-xs font-mono text-[#6B828E] bg-[#EEF2F4] px-2.5 py-1 rounded-full">0 則</span>
+            </div>
+
+            <div id="dayCommentList" class="space-y-2 mb-4"></div>
+
+            <div class="flex gap-2">
+                <input id="dayCommentInput" type="text" placeholder="輸入對這天行程的意見或總結..."
+                    onkeydown="if(event.key==='Enter') addDayComment()"
+                    class="flex-1 text-xs sm:text-sm bg-[#FAF8F5] border border-[#DCD6CD] rounded-xl px-3.5 py-2.5 focus:outline-none focus:bg-white focus:border-[#6B828E] transition">
+                <button onclick="addDayComment()" class="text-xs sm:text-sm font-semibold bg-[#6B828E] hover:bg-[#5B6D75] text-white px-5 py-2.5 rounded-xl transition flex-shrink-0 active:scale-95">
+                    送出
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast 提示訊息 -->
+    <div id="toastBox" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#4A4E54] text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg z-[60] hidden transition-opacity duration-200"></div>
+
+    <!-- Modal: 金門懷舊老歌背景音樂 -->
+    <div id="musicModal" class="fixed inset-0 bg-[#3B3F45]/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FAF8F5] rounded-2xl max-w-md w-full shadow-xl overflow-hidden border border-[#DCD6CD]">
+            <div class="px-5 py-4 border-b border-[#E6E1D8] flex items-center justify-between bg-white">
+                <h3 class="font-bold text-[#4A4E54] flex items-center gap-2">
+                    <i class="fa-solid fa-compact-disc text-[#9E7B78]" id="musicDiscIcon"></i>金門懷舊八音盒・背景音樂
+                </h3>
+                <button onclick="closeMusicModal()" class="text-[#8C8881] hover:text-[#4A4E54]"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-xs text-[#4A4E54]">
+                <p class="text-[#70747A] leading-relaxed">
+                    直接在網頁裡按播放就能當背景音樂聽！特別合成<strong>復古溫柔八音盒版</strong>，不用跳轉到 YouTube：
+                </p>
+                <div class="bg-[#EEF2F4] border border-[#CBD4DA] rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="text-[10px] text-[#6B828E] font-medium">目前曲目</div>
+                        <div id="nowPlayingTitle" class="font-bold text-[#4A4E54] text-sm truncate">甜蜜蜜（八音盒版）</div>
+                    </div>
+                    <button id="musicPlayBtn" onclick="toggleBuiltInMusic()" class="inline-flex items-center gap-1.5 bg-[#6B828E] hover:bg-[#5B6D75] text-white font-semibold text-xs px-4 py-2 rounded-xl transition flex-shrink-0 active:scale-95">
+                        <i class="fa-solid fa-play"></i><span>播放</span>
+                    </button>
+                </div>
+                <div class="space-y-2">
+                    <button onclick="selectTrack('sweet')" class="w-full text-left flex items-center justify-between bg-white border border-[#DCD6CD] hover:border-[#6B828E] rounded-xl px-3.5 py-2.5 transition">
+                        <div>
+                            <div class="font-bold text-[#4A4E54]">1. 甜蜜蜜（八音盒版）</div>
+                            <div class="text-[11px] text-[#8C8881]">北山播音牆最經典的溫柔旋律</div>
+                        </div>
+                        <i class="fa-solid fa-play text-[#6B828E]"></i>
+                    </button>
+                    <button onclick="selectTrack('moon')" class="w-full text-left flex items-center justify-between bg-white border border-[#DCD6CD] hover:border-[#6B828E] rounded-xl px-3.5 py-2.5 transition">
+                        <div>
+                            <div class="font-bold text-[#4A4E54]">2. 月亮代表我的心（八音盒版）</div>
+                            <div class="text-[11px] text-[#8C8881]">戰地歲月裡最療癒人心的經典情歌</div>
+                        </div>
+                        <i class="fa-solid fa-play text-[#6B828E]"></i>
+                    </button>
+                    <button onclick="selectTrack('town')" class="w-full text-left flex items-center justify-between bg-white border border-[#DCD6CD] hover:border-[#6B828E] rounded-xl px-3.5 py-2.5 transition">
+                        <div>
+                            <div class="font-bold text-[#4A4E54]">3. 小城故事（八音盒版）</div>
+                            <div class="text-[11px] text-[#8C8881]">超適合邊逛金城老街、水頭古厝邊聽</div>
+                        </div>
+                        <i class="fa-solid fa-play text-[#6B828E]"></i>
+                    </button>
+                </div>
+                <div class="pt-2 border-t border-[#E6E1D8] flex items-center justify-between text-[11px] text-[#8C8881]">
+                    <span>想聽鄧麗君原唱版本？</span>
+                    <a href="https://www.youtube.com/results?search_query=鄧麗君+甜蜜蜜" target="_blank" class="text-[#9E7B78] hover:underline font-medium">
+                        前往 YouTube <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: 2025-2026 金門十大必吃・必去對照表 -->
+    <div id="top10Modal" class="fixed inset-0 bg-[#3B3F45]/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FAF8F5] rounded-2xl max-w-lg w-full shadow-xl overflow-hidden border border-[#DCD6CD] max-h-[90vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-[#E6E1D8] flex items-center justify-between bg-white">
+                <h3 class="font-bold text-[#4A4E54] flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-[#C9B39B]"></i>2025–2026 金門必吃必去圖鑑
+                </h3>
+                <button onclick="closeTop10Modal()" class="text-[#8C8881] hover:text-[#4A4E54]"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-4 space-y-3 overflow-y-auto text-xs">
+                <!-- 攻略進度條 -->
+                <div class="bg-white border border-[#DCD6CD] rounded-2xl p-3">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span id="top10SummaryTitle" class="font-bold text-[#4A4E54]">十大必吃攻略進度</span>
+                        <span id="top10SummaryCounts" class="font-mono text-[11px] text-[#6B828E]">正式 0｜備案 0｜未排 0</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-[#EAE5DC] rounded-full overflow-hidden flex">
+                        <div id="top10BarScheduled" class="bg-[#8A9A86] h-full transition-all duration-300" style="width:0%"></div>
+                        <div id="top10BarBackup" class="bg-[#C9B39B] h-full transition-all duration-300" style="width:0%"></div>
+                    </div>
+                </div>
+                <!-- 雙分頁切換 -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="top10TabFood" onclick="setTop10Tab('food')" class="py-2 rounded-xl font-bold transition bg-[#6B828E] text-white">
+                        <i class="fa-solid fa-utensils mr-1"></i>十大必吃
+                    </button>
+                    <button id="top10TabSpot" onclick="setTop10Tab('spot')" class="py-2 rounded-xl font-bold transition bg-white border border-[#DCD6CD] text-[#666A70]">
+                        <i class="fa-solid fa-camera mr-1"></i>十大必去
+                    </button>
+                </div>
+                <!-- 狀態篩選 -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button onclick="setTop10Filter('all')" data-t10filter="all" class="t10-filter-btn px-2.5 py-1 rounded-full font-semibold bg-[#4A4E54] text-white">全部</button>
+                    <button onclick="setTop10Filter('scheduled')" data-t10filter="scheduled" class="t10-filter-btn px-2.5 py-1 rounded-full font-medium bg-white border border-[#DCD6CD] text-[#5B6F57]">✅ 已排</button>
+                    <button onclick="setTop10Filter('backup')" data-t10filter="backup" class="t10-filter-btn px-2.5 py-1 rounded-full font-medium bg-white border border-[#DCD6CD] text-[#8C624C]">🟡 備案</button>
+                    <button onclick="setTop10Filter('missing')" data-t10filter="missing" class="t10-filter-btn px-2.5 py-1 rounded-full font-medium bg-white border border-[#DCD6CD] text-[#7A7D82]">❌ 未排</button>
+                </div>
+                <!-- 清單容器 -->
+                <div id="top10List" class="space-y-2"></div>
+            </div>
+            <div class="px-5 py-3 border-t border-[#E6E1D8] bg-white flex justify-between items-center text-[11px] text-[#8C8881]">
+                <span>※ 自動比對行程表、已加入備案與旅伴提議</span>
+                <button onclick="closeTop10Modal()" class="px-4 py-1.5 text-xs font-semibold bg-[#6B828E] hover:bg-[#5B6D75] text-white rounded-xl transition">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: 新增 / 編輯提議景點 / 美食視窗 -->
+    <div id="addSpotModal" class="fixed inset-0 bg-[#3B3F45]/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FAF8F5] rounded-2xl max-w-md w-full shadow-xl overflow-hidden border border-[#DCD6CD]">
+            <div class="px-5 py-4 border-b border-[#E6E1D8] flex items-center justify-between bg-white">
+                <h3 id="addSpotModalTitle" class="font-bold text-[#4A4E54] flex items-center gap-2">
+                    <i class="fa-solid fa-plus-circle text-[#6B828E]"></i>提議新增景點 / 美食
+                </h3>
+                <button onclick="closeAddSpotModal()" class="text-[#8C8881] hover:text-[#4A4E54]"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-sm text-[#4A4E54]">
+                <div>
+                    <label class="block text-xs font-bold text-[#6B828E] mb-1">名稱 *</label>
+                    <input id="newSpotName" type="text" placeholder="例如：良金牧場牛肉麵" class="w-full text-xs bg-white border border-[#DCD6CD] rounded-xl px-3 py-2 focus:outline-none focus:border-[#6B828E]">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-[#6B828E] mb-1">建議時間</label>
+                        <input id="newSpotTime" type="text" placeholder="例如：15:30" class="w-full text-xs bg-white border border-[#DCD6CD] rounded-xl px-3 py-2 focus:outline-none focus:border-[#6B828E]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#6B828E] mb-1">分類</label>
+                        <select id="newSpotType" class="w-full text-xs bg-white border border-[#DCD6CD] rounded-xl px-3 py-2 focus:outline-none focus:border-[#6B828E] cursor-pointer">
+                            <option value="spot">景點</option>
+                            <option value="food">美食</option>
+                            <option value="important">重要/住宿</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-[#6B828E] mb-1">備註 / 推薦原因</label>
+                    <textarea id="newSpotNote" rows="2" placeholder="想吃什麼或順路說明..." class="w-full text-xs bg-white border border-[#DCD6CD] rounded-xl px-3 py-2 focus:outline-none focus:border-[#6B828E] resize-none"></textarea>
+                </div>
+            </div>
+            <div class="px-5 py-3.5 border-t border-[#E6E1D8] bg-white flex justify-end gap-2">
+                <button onclick="closeAddSpotModal()" class="px-4 py-2 text-xs text-[#666A70] hover:bg-[#EAE5DC] rounded-xl transition">取消</button>
+                <button id="addSpotSubmitBtn" onclick="submitNewSpot()" class="px-4 py-2 text-xs font-semibold bg-[#6B828E] hover:bg-[#5B6D75] text-white rounded-xl transition">
+                    <i class="fa-solid fa-plus mr-1"></i>加入行程
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: 升級版每日公費分帳小計算機 -->
+    <div id="splitModal" class="fixed inset-0 bg-[#3B3F45]/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FAF8F5] rounded-2xl max-w-lg w-full shadow-xl overflow-hidden border border-[#DCD6CD] max-h-[90vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-[#E6E1D8] flex items-center justify-between bg-white">
+                <h3 class="font-bold text-[#4A4E54] flex items-center gap-2">
+                    <i class="fa-solid fa-calculator text-[#6B828E]"></i>每日公費分帳小計算機
+                </h3>
+                <button onclick="closeSplitModal()" class="text-[#8C8881] hover:text-[#4A4E54]"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-4 space-y-3 overflow-y-auto text-xs">
+                <!-- 總結算與最佳轉帳指引 -->
+                <div id="splitSummaryBox" class="bg-[#EEF2F4] border border-[#CBD4DA] rounded-2xl p-3.5 space-y-2 text-xs"></div>
+
+                <!-- 新增 / 編輯花費表單 -->
+                <div class="bg-white border border-[#DCD6CD] rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span id="splitFormTitle" class="font-bold text-[#4A4E54] text-xs"><i class="fa-solid fa-plus-circle text-[#6B828E] mr-1"></i>新增一筆花費</span>
+                        <button id="cancelEditExpBtn" onclick="cancelEditExpense()" class="hidden text-[11px] text-[#9E5B56] hover:underline">取消編輯</button>
+                    </div>
+                    <div class="grid grid-cols-12 gap-2">
+                        <select id="expDay" class="col-span-4 bg-[#FAF8F5] border border-[#DCD6CD] rounded-xl px-2 py-2 focus:outline-none focus:border-[#6B828E] cursor-pointer">
+                            <option value="day1">Day 1 (01/16)</option>
+                            <option value="day2">Day 2 (01/17)</option>
+                            <option value="day3">Day 3 (01/18)</option>
+                            <option value="day4">Day 4 (01/19)</option>
+                            <option value="other">行前 / 其他</option>
+                        </select>
+                        <input id="expTitle" type="text" placeholder="項目（如：晚餐）" class="col-span-8 bg-[#FAF8F5] border border-[#DCD6CD] rounded-xl px-2.5 py-2 focus:outline-none focus:border-[#6B828E]">
+                    </div>
+                    <div class="grid grid-cols-12 gap-2">
+                        <select id="expPayer" class="col-span-5 bg-[#FAF8F5] border border-[#DCD6CD] rounded-xl px-2 py-2 focus:outline-none focus:border-[#6B828E] cursor-pointer">
+                            <option value="Michaelia">付款：Michaelia</option>
+                            <option value="Gloria">付款：Gloria</option>
+                            <option value="Ada">付款：Ada</option>
+                        </select>
+                        <input id="expAmount" type="number" min="1" placeholder="金額 (NT$)" class="col-span-7 bg-[#FAF8F5] border border-[#DCD6CD] rounded-xl px-2.5 py-2 focus:outline-none focus:border-[#6B828E]">
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <span class="text-[11px] font-bold text-[#6B828E]">誰要分攤：</span>
+                        <div class="flex items-center gap-3">
+                            <label class="inline-flex items-center gap-1 cursor-pointer">
+                                <input type="checkbox" class="exp-participant accent-[#6B828E] w-3.5 h-3.5 rounded" value="Michaelia" checked>
+                                <span>Michaelia</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1 cursor-pointer">
+                                <input type="checkbox" class="exp-participant accent-[#6B828E] w-3.5 h-3.5 rounded" value="Gloria" checked>
+                                <span>Gloria</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1 cursor-pointer">
+                                <input type="checkbox" class="exp-participant accent-[#6B828E] w-3.5 h-3.5 rounded" value="Ada" checked>
+                                <span>Ada</span>
+                            </label>
+                        </div>
+                    </div>
+                    <button id="splitSubmitBtn" onclick="submitExpense()" class="w-full py-2 bg-[#6B828E] hover:bg-[#5B6D75] text-white font-semibold rounded-xl transition active:scale-95">
+                        新增這筆花費
+                    </button>
+                </div>
+
+                <!-- 依日期篩選標籤 -->
+                <div id="splitDayFilterBar" class="flex overflow-x-auto no-scrollbar gap-1.5 pb-0.5"></div>
+
+                <!-- 花費明細列表 -->
+                <div id="expenseList" class="space-y-2"></div>
+            </div>
+            <div class="px-5 py-3 border-t border-[#E6E1D8] bg-white flex justify-end gap-2">
+                <button onclick="copySplitSummary()" class="px-4 py-2 text-xs font-semibold bg-[#DFD3C3] hover:bg-[#EAE1D5] text-[#4A4E54] rounded-xl transition">
+                    <i class="fa-regular fa-copy mr-1"></i>複製結算到 LINE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: 行前備忘錄（馬拉松打包檢查 0/15） -->
+    <div id="checklistModal" class="fixed inset-0 bg-[#3B3F45]/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FAF8F5] rounded-2xl max-w-md w-full shadow-xl overflow-hidden border border-[#DCD6CD] max-h-[90vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-[#E6E1D8] flex items-center justify-between bg-white">
+                <h3 class="font-bold text-[#4A4E54] flex items-center gap-2">
+                    <i class="fa-solid fa-person-running text-[#9E7B78]"></i>馬拉松行前打包檢查
+                </h3>
+                <button onclick="toggleChecklistModal()" class="text-[#8C8881] hover:text-[#4A4E54]"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3 overflow-y-auto">
+                <div class="bg-white border border-[#DCD6CD] rounded-2xl p-3">
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="font-bold text-[#4A4E54]">打包進度（各自紀錄不互搶）</span>
+                        <span id="marathonPackProgress" class="font-mono font-bold text-[#9E7B78]">0/15 已完成</span>
+                    </div>
+                    <div class="w-full bg-[#EAE5DC] h-2 rounded-full overflow-hidden">
+                        <div id="marathonPackProgressBar" class="bg-[#9E7B78] h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div id="marathonPackList" class="space-y-2.5"></div>
+            </div>
+            <div class="px-5 py-3 border-t border-[#E6E1D8] bg-white flex justify-between items-center">
+                <button onclick="resetMarathonPack()" class="text-xs text-[#8C8881] hover:text-[#9E5B56] transition">重設勾選</button>
+                <button onclick="toggleChecklistModal()" class="px-4 py-2 text-xs font-semibold bg-[#6B828E] hover:bg-[#5B6D75] text-white rounded-xl transition">完成</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: 匯出討論結果 -->
+    <div id="summaryModal" class="fixed inset-0 bg-[#3B3F45]/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FAF8F5] rounded-2xl max-w-md w-full shadow-xl overflow-hidden border border-[#DCD6CD]">
+            <div class="px-5 py-4 border-b border-[#E6E1D8] flex items-center justify-between bg-white">
+                <h3 class="font-bold text-[#4A4E54] flex items-center gap-2">
+                    <i class="fa-solid fa-clipboard-list text-[#6B828E]"></i>匯出旅伴討論摘要
+                </h3>
+                <button onclick="closeSummaryModal()" class="text-[#8C8881] hover:text-[#4A4E54]"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5">
+                <textarea id="summaryTextarea" rows="12" readonly class="w-full text-xs bg-white border border-[#DCD6CD] rounded-xl p-3 font-mono text-[#4A4E54] focus:outline-none"></textarea>
+            </div>
+            <div class="px-5 py-3.5 border-t border-[#E6E1D8] bg-white flex justify-end gap-2">
+                <button onclick="closeSummaryModal()" class="px-4 py-2 text-xs text-[#666A70] hover:bg-[#EAE5DC] rounded-xl transition">關閉</button>
+                <button onclick="copySummary()" class="px-4 py-2 text-xs font-semibold bg-[#6B828E] hover:bg-[#5B6D75] text-white rounded-xl transition">
+                    <i class="fa-regular fa-copy mr-1"></i>複製摘要
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 預覽模式使用 localStorage（若要在自己的 HTML 檔案連線 Google 試算表，再填入您的 Web App 網址）
+        const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbx1Zr4JgjSwZzP6XIBorJsn99JSSZ2U8qcaVNhSpMzadpfdx5Odt4sDK4BN8lIJMhLPCw/exec';
+        const MEMBERS = ['Michaelia', 'Gloria', 'Ada'];
+        const EXPENSE_DAYS = [
+            { id: 'all', label: '全部' },
+            { id: 'day1', label: 'Day 1' },
+            { id: 'day2', label: 'Day 2' },
+            { id: 'day3', label: 'Day 3' },
+            { id: 'day4', label: 'Day 4' },
+            { id: 'other', label: '行前/其他' }
+        ];
+
+        const baseItinerary = [
+            {
+                id: 'day1', label: 'Day 1', date: '01/16 (六)', title: '抵達金門・金城夜市散步',
+                subtitle: '13:15～13:30 松山機場報到 → 14:30 起飛 → 領行李取車 → 民宿入住 → 記德海鮮',
+                items: [
+                    { id: 'd1-0', time: '13:15～13:30', duration: '1時15分', name: '抵達松山機場報到（立榮 B7-8821）', type: 'important', note: '訂位代號：ED8DFM｜官方規定：13:30 櫃檯開始受理報到（起飛前60分）、14:00 最晚完成報到（起飛前30分）。已線上報到有託運行李者，仍須留意行李交運截止時間。', lat: 25.0697, lng: 121.5525 },
+                    { id: 'd1-0a', time: '14:30', duration: '1時20分', name: '松山起飛（前往金門）', type: 'important', note: '立榮航空 B7-8821（14:30 松山 TSA → 15:50 金門 KNH）', lat: 24.4279, lng: 118.3592 },
+                    { id: 'd1-0b', time: '15:50～16:20', duration: '30分', name: '抵達金門機場', type: 'important', note: '領行李、取交通工具', lat: 24.4279, lng: 118.3592 },
+                    { id: 'd1-2', time: '17:40', duration: '1時', name: '記德海鮮餐廳', type: 'food', note: '保留・炒沙蟲(脆口像魷魚)、蚵仔拌麵必點、八塊肉炸雞、不吃酒精故高粱嗆蟹改點奶油炒青蟹', lat: 24.4328, lng: 118.3182 },
+                    { id: 'd1-3', time: '19:30', duration: '30分', name: '金城老街', type: 'spot', tag: '✨ 夜間散步', note: '散步、吃小吃', lat: 24.4322, lng: 118.3168 },
+                    { id: 'd1-4', time: '20:00', duration: '30分', name: '金門模範街', type: 'spot', tag: '✨ 燈光好拍', note: '拍照', lat: 24.4316, lng: 118.3191 },
+                    { id: 'd1-6', time: '20:30', duration: '30分', name: '後浦16藝文特區', type: 'spot', note: '有時間再逛', lat: 24.4327, lng: 118.3172 },
+                    { id: 'd1-7', time: '21:30', duration: '-', name: '回民宿｜金門原宿-星羽居民宿', type: 'important', note: '休息，準備隔天馬拉松', lat: 24.4265, lng: 118.3282 }
+                ],
+                backups: []
+            },
+            {
+                id: 'day2', label: 'Day 2', date: '01/17 (日)', title: '金門馬拉松日・南金門古厝',
+                subtitle: '05:30 起床 → 06:30 馬拉松集合 → 完賽早餐補體力 → 翟山坑道、膩珈琲、珠山聚落 → 牛家莊',
+                items: [
+                    { id: 'd2-0a', time: '05:30', duration: '30分', name: '起床', type: 'important', note: '早餐及準備', lat: 24.4265, lng: 118.3282 },
+                    { id: 'd2-0b', time: '06:00', duration: '30分', name: '出發', type: 'important', note: '前往集合地點', lat: 24.4272, lng: 118.3238 },
+                    { id: 'd2-1', time: '06:30', duration: '3時30分', name: '金門馬拉松集合（行政院金馬聯合服務中心）', type: 'important', tag: '🌬️ 清晨低溫保暖', note: '保留・於金馬聯合服務中心前民族路集合參加馬拉松', lat: 24.4278, lng: 118.3195 },
+                    { id: 'd2-1b', time: '約10:00', duration: '30分', name: '賽事結束、補給', type: 'important', note: '依實際完賽時間', lat: 24.4278, lng: 118.3195 },
+                    { id: 'd2-2', time: '10:30', duration: '45分', name: '永春廣東粥', type: 'food', note: '早餐／補充體力', lat: 24.4324, lng: 118.3164 },
+                    { id: 'd2-3', time: '11:15', duration: '30分', name: '和記油條', type: 'food', note: '有胃口再吃', lat: 24.4320, lng: 118.3161 },
+                    { id: 'd2-5', time: '12:00～13:30', duration: '1時30分', name: '回民宿休息｜金門原宿-星羽居民宿', type: 'important', note: '洗澡、午休，恢復體力', lat: 24.4265, lng: 118.3282 },
+                    { id: 'd2-6', time: '13:50', duration: '1時', name: '翟山坑道', type: 'spot', note: '保留，約 60 分鐘（專人導覽可接 14:00 場次）', lat: 24.3911, lng: 118.3204 },
+                    { id: 'd2-7', time: '15:00', duration: '1時', name: '膩珈琲', type: 'food', note: '休息、喝咖啡', lat: 24.4162, lng: 118.3196 },
+                    { id: 'd2-8', time: '16:00', duration: '1時30分', name: '珠山聚落', type: 'spot', tag: '🌅 日落前拍攝', note: '輕鬆拍照', lat: 24.4052, lng: 118.3264 },
+                    { id: 'd2-9', time: '17:30', duration: '1時30分', name: '金門牛家莊', type: 'food', note: '晚餐（酒糟牛肉料理）', lat: 24.4293, lng: 118.3194 },
+                    { id: 'd2-12', time: '19:00', duration: '-', name: '回民宿休息｜金門原宿-星羽居民宿', type: 'important', note: '休息整理', lat: 24.4265, lng: 118.3282 }
+                ],
+                backups: [
+                    { id: 'b2-1', time: '備案', duration: '1時', name: '莒光樓', type: 'spot', tag: '✨ 營業至22:00', note: '三樓陽台眺望金城海岸，晚上也可去！', lat: 24.4247, lng: 118.3186 },
+                    { id: 'b2-2', time: '備案', duration: '1時', name: '歐厝沙灘', type: 'spot', tag: '🌬️ 海邊風大', note: '就在珠山聚落南邊，順路看沉睡戰車（需查退潮）', lat: 24.3955, lng: 118.3347 },
+                    { id: 'b2-3', time: '備案', duration: '1時', name: '百花｜洋樓喫茶咖啡', type: 'food', note: '南金門歐厝/珠山一帶特色咖啡，營業時間異動見IG', lat: 24.4018, lng: 118.3315 }
+                ]
+            },
+            {
+                id: 'day3', label: 'Day 3', date: '01/18 (一)', title: '東半島洋樓・戰地文化',
+                subtitle: '壽記早餐 → 陳景蘭洋樓 → 馬山 → 山后民俗文化村 → 獅山砲陣地 → 陽翟/沙美老街',
+                items: [
+                    { id: 'd3-1', time: '08:00', duration: '-', name: '民宿出發｜金門原宿-星羽居民宿', type: 'important', note: '整理準備出發', lat: 24.4265, lng: 118.3282 },
+                    { id: 'd3-2', time: '08:30', duration: '45分', name: '壽記粥糜', type: 'food', note: '早餐', lat: 24.4323, lng: 118.3168 },
+                    { id: 'd3-3', time: '09:30', duration: '45～60分', name: '陳景蘭洋樓', type: 'spot', note: '停留建議 45～60 分，金門規模最大白色洋樓', lat: 24.4363, lng: 118.3879 },
+                    { id: 'd3-4', time: '10:45', duration: '15分', name: '前往馬山', type: 'important', note: '車程移動', lat: 24.4800, lng: 118.4000 },
+                    { id: 'd3-5', time: '11:00', duration: '40～50分', name: '馬山觀測所', type: 'spot', tag: '🌬️ 海邊風大', note: '停留建議 40～50 分，距離大陸最近的據點（天下第一哨）', lat: 24.5245, lng: 118.4101 },
+                    { id: 'd3-6', time: '11:50', duration: '20分', name: '馬山三角堡', type: 'spot', note: '停留建議 20 分', lat: 24.5228, lng: 118.4085 },
+                    { id: 'd3-7', time: '12:20', duration: '1時', name: '午餐（金沙、山后附近）', type: 'food', note: '金沙、山后附近找餐廳', lat: 24.4920, lng: 118.4200 },
+                    { id: 'd3-8', time: '13:20', duration: '60～75分', name: '山后民俗文化村', type: 'spot', note: '停留建議 60～75 分，18棟完整閩南古厝群', lat: 24.4998, lng: 118.4368 },
+                    { id: 'd3-9', time: '14:45', duration: '60分', name: '獅山砲陣地', type: 'spot', note: '停留建議 60 分，全台唯一坑道式榴砲陣地（可留意砲操表演）', lat: 24.5042, lng: 118.4262 },
+                    { id: 'd3-10', time: '16:00', duration: '30～40分', name: '陽翟老街', type: 'spot', note: '停留建議 30～40 分，軍中樂園拍攝場景、金東電影院', lat: 24.4775, lng: 118.4265 },
+                    { id: 'd3-11', time: '17:00', duration: '30～40分', name: '沙美老街', type: 'spot', tag: '🌅 接近天黑', note: '停留建議 30～40 分，老街散步覓食', lat: 24.4880, lng: 118.4108 },
+                    { id: 'd3-12', time: '18:00', duration: '1時30分', name: '晚餐（沙美附近或回金城）', type: 'food', note: '沙美附近用餐或回金城（如雨川食堂）', lat: 24.4880, lng: 118.4108 },
+                    { id: 'd3-13', time: '19:30', duration: '-', name: '回民宿｜金門原宿-星羽居民宿', type: 'important', note: '休息', lat: 24.4265, lng: 118.3282 }
+                ],
+                backups: [
+                    { id: 'b3-1', time: '備案', duration: '30分', name: '閩式燒餅專賣店', type: 'food', note: '就在沙美老街！超熱門伴手禮，建議先預訂或早點去', lat: 24.4878, lng: 118.4105 },
+                    { id: 'b3-2', time: '備案', duration: '30分', name: '沙美摩洛哥', type: 'spot', tag: '🌅 建議17:00前拍', note: '就在沙美老街旁，建議趁天黑前去拍照', lat: 24.4885, lng: 118.4118 },
+                    { id: 'b3-3', time: '備案', duration: '30分', name: '米香蚵嗲 / 墨上飲灶煮茶湯屋', type: 'food', note: '沙美老街周邊點心與特色茶飲', lat: 24.4882, lng: 118.4112 },
+                    { id: 'b3-4', time: '備案', duration: '1時', name: '成功鍋貼館 / 老屋子蚵嗲', type: 'food', note: '就在陳景蘭洋樓附近，早上逛完若想吃點心可順路', lat: 24.4375, lng: 118.3892 },
+                    { id: 'b3-5', time: '備案', duration: '1時', name: '八二三戰史館 / 復國墩觀海台', type: 'spot', note: '若馬山或山后提早結束可順路前往東半島景點', lat: 24.4445, lng: 118.4148 }
+                ]
+            },
+            {
+                id: 'day4', label: 'Day 4', date: '01/19 (二)', title: '西北角電瓶車・建功嶼・返台日',
+                subtitle: '電瓶車導覽 → 杉杉食堂 → 建功嶼(乾潮14:49) → 湖下海堤/慈湖落日 → 圓頭肉乾 → 金門機場',
+                items: [
+                    { id: 'd4-1', time: '07:30', duration: '-', name: '民宿出發｜金門原宿-星羽居民宿', type: 'important', note: '整理行李退房準備出發', lat: 24.4265, lng: 118.3282 },
+                    { id: 'd4-2', time: '07:36', duration: '30分', name: '金許園早餐店', type: 'food', note: '早餐（豬肉大餅、牛肉餡餅、小米粥）', lat: 24.4335, lng: 118.3188 },
+                    { id: 'd4-3a', time: '08:10', duration: '20分', name: '林厝砲陣地報到', type: 'important', note: '預約電瓶車報到、購票', lat: 24.4785, lng: 118.3252 },
+                    { id: 'd4-3b', time: '08:30～10:30', duration: '2時', name: '林厝砲陣地電瓶車導覽', type: 'spot', tag: '🌬️ 記得防風外套', note: '約 2 小時（含古寧頭戰史館、北山播音牆、南山聚落、雙鯉湖）', lat: 24.4785, lng: 118.3252 },
+                    { id: 'd4-4', time: '10:45', duration: '45分', name: '三嬸婆蚵嗲', type: 'food', note: '小吃', lat: 24.4792, lng: 118.3175 },
+                    { id: 'd4-6', time: '12:00', duration: '1時15分', name: '午餐｜33 杉杉食堂', type: 'food', note: '素食/健康餐選擇 (Line ID: @veg_3333)', lat: 24.4310, lng: 118.3220 },
+                    { id: 'd4-5a', time: '13:40', duration: '39分', name: '前往建功嶼', type: 'important', note: '提前抵達等待退潮上島', lat: 24.4233, lng: 118.3036 },
+                    { id: 'd4-5b', time: '14:19～15:19', duration: '1時', name: '建功嶼', type: 'spot', tag: '🌊 乾潮 14:49', note: '官方乾潮時間 14:49，依潮汐及現場指示上島', lat: 24.4233, lng: 118.3036 },
+                    { id: 'd4-8', time: '15:30', duration: '30分', name: '湖下海堤', type: 'spot', tag: '🌬️ 海邊風大', note: '拍照（遠眺金門大橋）', lat: 24.4485, lng: 118.3025 },
+                    { id: 'd4-9', time: '16:00', duration: '30分', name: '慈湖三角堡', type: 'spot', note: '參觀', lat: 24.4675, lng: 118.2995 },
+                    { id: 'd4-10', time: '16:30～17:15', duration: '45分', name: '慈湖落日觀海平台', type: 'spot', tag: '🌅 金門最美夕陽', note: '看海、拍照、欣賞金門西岸夕陽', lat: 24.4692, lng: 118.3012 },
+                    { id: 'd4-12', time: '17:30', duration: '1時', name: '圓頭肉乾金門農牧概念館', type: 'food', note: '晚餐（牛肉麵/火鍋/買伴手禮）', lat: 24.4398, lng: 118.3485 },
+                    { id: 'd4-13a', time: '18:40～19:00', duration: '1時', name: '抵達金門機場', type: 'important', note: '還車、報到', lat: 24.4279, lng: 118.3592 },
+                    { id: 'd4-13b', time: '20:15', duration: '1時15分', name: '金門起飛（返回台北）', type: 'important', note: '立榮 B7-8836，預計 21:30 抵達松山機場', lat: 24.4279, lng: 118.3592 }
+                ],
+                backups: [
+                    { id: 'b4-0', time: '備案', duration: '1時', name: '瓊林聚落', type: 'spot', note: '若下午還有空檔可評估（可走一下瓊林戰鬥坑道）', lat: 24.4555, lng: 118.3688 },
+                    { id: 'b4-1', time: '備案', duration: '1時', name: '古寧頭戰史館', type: 'spot', note: '早上電瓶車已包含，若想自行細看可留在此區', lat: 24.4828, lng: 118.3168 },
+                    { id: 'b4-2', time: '備案', duration: '30分', name: '北山播音牆', type: 'spot', note: '想聽鄧麗君說話可留意整點播放時段（電瓶車已含）', lat: 24.4822, lng: 118.3075 },
+                    { id: 'b4-3', time: '備案', duration: '30分', name: '南山聚落', type: 'spot', note: '古寧頭三眼井與古厝聚落（電瓶車已含）', lat: 24.4775, lng: 118.3118 },
+                    { id: 'b4-4', time: '備案', duration: '30分', name: '翁贊商、翁贊榮洋樓', type: 'spot', note: '西北角周邊特色洋樓古蹟', lat: 24.4622, lng: 118.3385 }
+                ]
+            }
+        ];
+
+        // 2025-2026 金門必吃十大 / 必去十大資料庫
+        const TOP10_DATA = {
+            food: [
+                { rank: 1, name: '永春廣東粥', area: '金城', keywords: ['永春廣東粥'], desc: '傳承 3 代、大骨高湯熬煮無米粥' },
+                { rank: 2, name: '和記油條', area: '金城', keywords: ['和記油條'], desc: '百年老店，蓬鬆軟 Q 不刮嘴，配粥必吃' },
+                { rank: 3, name: '金門牛家莊', area: '金城', keywords: ['牛家莊'], desc: '酒糟牛肉全餐、牛肉水餃、涮雪花牛鍋' },
+                { rank: 4, name: '圓頭金門農牧概念館', area: '金寧', keywords: ['圓頭肉乾', '圓頭金門'], desc: '鮮沖溫體牛火鍋、每日限量牛肉麵與伴手禮' },
+                { rank: 5, name: '閩式燒餅專賣店', area: '金沙', keywords: ['閩式燒餅'], desc: '30 年老店、鹹甜雙口味，熱門排隊伴手禮' },
+                { rank: 6, name: '成功鍋貼館／老屋子蚵嗲', area: '金湖', keywords: ['成功鍋貼', '老屋子蚵嗲'], desc: '蛋液脆皮鍋貼、陳景蘭旁紅磚屋石蚵蚵嗲' },
+                { rank: 7, name: '標記小吃店', area: '金城', keywords: ['標記小吃'], desc: '55 年老店，半煎半炸酥脆手工蛋餅' },
+                { rank: 8, name: '良金牧場', area: '金城／金湖', keywords: ['良金牧場'], desc: '現沖溫體／酒糟牛肉麵（清燉／紅燒／麻辣）' },
+                { rank: 9, name: '合泉購物中心', area: '金湖', keywords: ['合泉購物'], desc: '雜貨店藏炒泡麵，獨創蛋香／蛋狗' },
+                { rank: 10, name: '蚵嗲之家', area: '金城', keywords: ['蚵嗲之家'], desc: '節孝坊對面酥脆清爽蚵嗲、芝麻球' }
+            ],
+            spot: [
+                { rank: 1, name: '大膽島', area: '烈嶼外島', keywords: ['大膽島'], desc: '2025–2026 金門官方熱搜冠軍，需申請登島' },
+                { rank: 2, name: '翟山坑道', area: '金城', keywords: ['翟山坑道'], desc: '壯觀 A 字型人工開鑿花崗岩水道' },
+                { rank: 3, name: '獅山砲陣地', area: '金沙', keywords: ['獅山砲陣地'], desc: '全台唯一坑道式榴砲陣地、砲操表演' },
+                { rank: 4, name: '山后民俗文化村', area: '金沙', keywords: ['山后民俗文化村'], desc: '18 棟完整閩南古厝群與燕尾建築' },
+                { rank: 5, name: '莒光樓', area: '金城', keywords: ['莒光樓'], desc: '仿古宮殿建築，晚上營業至 22:00 可看夜景' },
+                { rank: 6, name: '太武山風景區', area: '金湖', keywords: ['太武山'], desc: '登高看「毋忘在莒」與金門全景' },
+                { rank: 7, name: '建功嶼', area: '金城', keywords: ['建功嶼'], desc: '退潮限定摩西分海、牡蠣人裝置藝術' },
+                { rank: 8, name: '沙美摩洛哥／沙美老街', area: '金沙', keywords: ['沙美摩洛哥'], desc: '網路爆紅 IG 打卡點、異國風黃土牆' },
+                { rank: 9, name: '得月樓／水頭聚落', area: '金城', keywords: ['得月樓', '水頭聚落'], desc: '最美防禦洋樓槍樓，金門必拍地標' },
+                { rank: 10, name: '古寧頭戰史館／北山播音牆', area: '金寧', keywords: ['古寧頭戰史館', '北山播音牆', '電瓶車導覽'], desc: '戰史文物、鄧麗君播音牆與雙鯉湖' }
+            ]
+        };
+
+        let activeDayId = 'day1';
+        let activeFilter = 'all';
+        let activeTop10Tab = 'food';
+        let activeTop10Filter = 'all';
+        let activeSplitDayFilter = 'all';
+        let editingSpotId = null;
+        let editingExpenseId = null;
+
+        let state = {
+            currentUser: 'Michaelia',
+            dayComments: {},
+            customSpots: {},
+            promotedBackups: {},
+            expenses: [],
+            updatedAt: 0
+        };
+
+        let map = null;
+        let mapLayerGroup = null;
+        let mapMode = 'illustrated';
+        let isWalking = true;
+        let walkRaf = null;
+        let walkProgress = 0;
+        let walkLastTime = 0;
+
+        // 雲端同步
+        function setCloudStatus(type, label) {
+            const dot = document.getElementById('cloudDot');
+            const text = document.getElementById('cloudStatusText');
+            if (dot) {
+                dot.className = 'w-2 h-2 rounded-full inline-block ' + (
+                    type === 'ok' ? 'bg-emerald-300' :
+                    type === 'sync' ? 'bg-amber-300 animate-pulse' : 'bg-rose-300'
+                );
+            }
+            if (text && label) text.textContent = label;
+        }
+
+        async function pushToCloud() {
+            if (!CLOUD_SYNC_URL) {
+                setCloudStatus('ok', '本機儲存');
+                return;
+            }
+            setCloudStatus('sync', '上傳中...');
+            try {
+                await fetch(CLOUD_SYNC_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(state)
+                });
+                setCloudStatus('ok', '已同步');
+            } catch (e) {
+                setCloudStatus('err', '離線');
+            }
+        }
+
+        async function pullFromCloud(notify = false) {
+            if (!CLOUD_SYNC_URL) {
+                setCloudStatus('ok', '本機儲存');
+                if (notify) showToast('目前為本機儲存模式（資料已安全存在瀏覽器中）');
+                return;
+            }
+            setCloudStatus('sync', '同步中...');
+            try {
+                const res = await fetch(CLOUD_SYNC_URL + '?t=' + Date.now());
+                const text = await res.text();
+                if (text && text.trim().startsWith('{')) {
+                    const remote = JSON.parse(text);
+                    if (remote && (remote.updatedAt || 0) > (state.updatedAt || 0)) {
+                        state = {
+                            ...state,
+                            ...remote,
+                            dayComments: remote.dayComments && typeof remote.dayComments === 'object' ? remote.dayComments : {},
+                            customSpots: remote.customSpots && typeof remote.customSpots === 'object' ? remote.customSpots : {},
+                            promotedBackups: remote.promotedBackups && typeof remote.promotedBackups === 'object' ? remote.promotedBackups : {},
+                            expenses: Array.isArray(remote.expenses) ? remote.expenses : [],
+                            currentUser: state.currentUser
+                        };
+                        localStorage.setItem('kinmen_marathon_state_v2', JSON.stringify(state));
+                        updateStats();
+                        renderItinerary();
+                        if (notify) showToast('已同步最新雲端資料！');
+                    } else if (notify) {
+                        showToast('目前已經是最新版本囉！');
+                    }
+                }
+                setCloudStatus('ok', '已同步');
+            } catch (e) {
+                setCloudStatus('err', '重試');
+                if (notify) showToast('暫時無法連線試算表，請稍後再試');
+            }
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('kinmen_marathon_state_v2');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && typeof parsed === 'object') {
+                        state = {
+                            ...state,
+                            ...parsed,
+                            dayComments: parsed.dayComments && typeof parsed.dayComments === 'object' ? parsed.dayComments : {},
+                            customSpots: parsed.customSpots && typeof parsed.customSpots === 'object' ? parsed.customSpots : {},
+                            promotedBackups: parsed.promotedBackups && typeof parsed.promotedBackups === 'object' ? parsed.promotedBackups : {},
+                            expenses: Array.isArray(parsed.expenses) ? parsed.expenses : []
+                        };
+                    }
+                }
+            } catch (e) {
+                console.warn('loadState fallback:', e);
+            }
+            const userSel = document.getElementById('currentUserSelect');
+            if (userSel && state.currentUser) userSel.value = state.currentUser;
+        }
+
+        function saveState(syncCloud = true) {
+            state.updatedAt = Date.now();
+            try {
+                localStorage.setItem('kinmen_marathon_state_v2', JSON.stringify(state));
+            } catch (e) {
+                console.warn('saveState error:', e);
+            }
+            updateStats();
+            if (syncCloud) pushToCloud();
+        }
+
+        function saveCurrentUser(name) {
+            state.currentUser = name;
+            try {
+                localStorage.setItem('kinmen_marathon_state_v2', JSON.stringify(state));
+            } catch (e) {}
+            showToast(`已切換發言身份為：${name}`);
+        }
+
+        function updateStats() {
+            const totalComments = Object.values(state.dayComments || {}).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
+            const totalExpenses = (state.expenses || []).length;
+            const cEl = document.getElementById('totalCommentsCount');
+            const eEl = document.getElementById('totalExpenseCount');
+            if (cEl) cEl.textContent = totalComments;
+            if (eEl) eEl.textContent = totalExpenses;
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            if (!box) return;
+            box.textContent = msg;
+            box.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 2600);
+        }
+
+        function copyTextToClipboard(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast(successMsg);
+        }
+
+        function copyQuickInfo(text, label) {
+            copyTextToClipboard(text, `已複製${label}！`);
+        }
+
+        // 打卡紀錄
+        function loadCheckedSpots() {
+            try {
+                const raw = localStorage.getItem('kinmen_checked_spots_v1');
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function toggleCheckSpot(id) {
+            const mapObj = loadCheckedSpots();
+            mapObj[id] = !mapObj[id];
+            try {
+                localStorage.setItem('kinmen_checked_spots_v1', JSON.stringify(mapObj));
+            } catch (e) {}
+            renderItinerary();
+            if (mapObj[id]) showToast('已打卡踩點！');
+        }
+
+        function getDayItems(day) {
+            if (!day) return [];
+            const base = day.items || [];
+            const promoted = (state.promotedBackups && Array.isArray(state.promotedBackups[day.id])) ? state.promotedBackups[day.id] : [];
+            const custom = (state.customSpots && Array.isArray(state.customSpots[day.id])) ? state.customSpots[day.id] : [];
+            return [...base, ...promoted, ...custom];
+        }
+
+        function getDayBackups(day) {
+            if (!day) return [];
+            const promoted = (state.promotedBackups && Array.isArray(state.promotedBackups[day.id])) ? state.promotedBackups[day.id] : [];
+            const promotedIds = new Set(promoted.map(i => i.id));
+            return (day.backups || []).filter(b => !promotedIds.has(b.id));
+        }
+
+        function promoteBackup(backupId) {
+            const day = baseItinerary.find(d => d.id === activeDayId);
+            if (!day) return;
+            const target = (day.backups || []).find(b => b.id === backupId);
+            if (!target) return;
+            if (!state.promotedBackups || typeof state.promotedBackups !== 'object') state.promotedBackups = {};
+            if (!Array.isArray(state.promotedBackups[day.id])) state.promotedBackups[day.id] = [];
+            state.promotedBackups[day.id].push({ ...target, time: '彈性加入' });
+            saveState();
+            renderItinerary();
+            showToast(`已將「${target.name}」加入 ${day.label} 正式行程！`);
+        }
+
+        // 必吃必去十大圖鑑 (top10Modal)
+        function openTop10Modal() {
+            const m = document.getElementById('top10Modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            renderTop10Modal();
+        }
+        function closeTop10Modal() {
+            const m = document.getElementById('top10Modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+        function setTop10Tab(tab) {
+            activeTop10Tab = tab;
+            const fBtn = document.getElementById('top10TabFood');
+            const sBtn = document.getElementById('top10TabSpot');
+            const activeCls = 'py-2 rounded-xl font-bold transition bg-[#6B828E] text-white';
+            const idleCls = 'py-2 rounded-xl font-bold transition bg-white border border-[#DCD6CD] text-[#666A70]';
+            if (fBtn) fBtn.className = tab === 'food' ? activeCls : idleCls;
+            if (sBtn) sBtn.className = tab === 'spot' ? activeCls : idleCls;
+            renderTop10Modal();
+        }
+        function setTop10Filter(filter) {
+            activeTop10Filter = filter;
+            document.querySelectorAll('.t10-filter-btn').forEach(btn => {
+                if (btn.dataset.t10filter === filter) {
+                    btn.className = 't10-filter-btn px-2.5 py-1 rounded-full font-semibold bg-[#4A4E54] text-white';
+                } else {
+                    btn.className = 't10-filter-btn px-2.5 py-1 rounded-full font-medium bg-white border border-[#DCD6CD] text-[#666A70]';
+                }
+            });
+            renderTop10Modal();
+        }
+        function findTop10Match(keywords) {
+            for (const day of baseItinerary) {
+                const items = getDayItems(day);
+                for (const item of items) {
+                    const text = `${item.name || ''} ${item.note || ''}`;
+                    if (keywords.some(k => text.includes(k))) {
+                        return { status: 'scheduled', dayId: day.id, dayLabel: day.label };
+                    }
+                }
+            }
+            for (const day of baseItinerary) {
+                const backups = getDayBackups(day);
+                for (const b of backups) {
+                    const text = `${b.name || ''} ${b.note || ''}`;
+                    if (keywords.some(k => text.includes(k))) {
+                        return { status: 'backup', dayId: day.id, dayLabel: day.label };
+                    }
+                }
+            }
+            return { status: 'missing', dayId: null, dayLabel: null };
+        }
+        function jumpToDayFromTop10(dayId) {
+            closeTop10Modal();
+            switchDay(dayId);
+        }
+        function renderTop10Modal() {
+            const listData = TOP10_DATA[activeTop10Tab] || [];
+            const evaluated = listData.map(entry => ({
+                ...entry,
+                match: findTop10Match(entry.keywords)
+            }));
+
+            const scheduledCount = evaluated.filter(e => e.match.status === 'scheduled').length;
+            const backupCount = evaluated.filter(e => e.match.status === 'backup').length;
+            const missingCount = evaluated.filter(e => e.match.status === 'missing').length;
+
+            const titleEl = document.getElementById('top10SummaryTitle');
+            const countsEl = document.getElementById('top10SummaryCounts');
+            const barS = document.getElementById('top10BarScheduled');
+            const barB = document.getElementById('top10BarBackup');
+            if (titleEl) titleEl.textContent = activeTop10Tab === 'food' ? '十大必吃攻略進度' : '十大必去攻略進度';
+            if (countsEl) countsEl.textContent = `正式 ${scheduledCount}｜備案 ${backupCount}｜未排 ${missingCount}`;
+            if (barS) barS.style.width = `${(scheduledCount / 10) * 100}%`;
+            if (barB) barB.style.width = `${(backupCount / 10) * 100}%`;
+
+            const filtered = activeTop10Filter === 'all'
+                ? evaluated
+                : evaluated.filter(e => e.match.status === activeTop10Filter);
+
+            const listEl = document.getElementById('top10List');
+            if (!listEl) return;
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-4 text-[#A39B91] bg-white rounded-xl border border-dashed border-[#DCD6CD]">此篩選條件目前沒有項目</div>`;
+                return;
+            }
+            listEl.innerHTML = filtered.map(e => {
+                let badgeHtml = '';
+                let jumpHtml = '';
+                if (e.match.status === 'scheduled') {
+                    badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#E1E7E0] text-[#5B6F57] whitespace-nowrap">✅ 已排 ${e.match.dayLabel}</span>`;
+                    jumpHtml = `<button onclick="jumpToDayFromTop10('${e.match.dayId}')" class="text-[11px] text-[#6B828E] hover:underline font-semibold mt-1">看這天 →</button>`;
+                } else if (e.match.status === 'backup') {
+                    badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EFE3DC] text-[#8C624C] whitespace-nowrap">🟡 備案 ${e.match.dayLabel}</span>`;
+                    jumpHtml = `<button onclick="jumpToDayFromTop10('${e.match.dayId}')" class="text-[11px] text-[#6B828E] hover:underline font-semibold mt-1">看這天 →</button>`;
+                } else {
+                    badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F2EFE9] text-[#7A7D82] whitespace-nowrap">❌ 這次未排</span>`;
+                }
+                return `
+                    <div class="bg-white border border-[#DCD6CD] rounded-2xl p-3 flex items-start justify-between gap-2.5">
+                        <div class="flex items-start gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-full bg-[#FAF8F5] border border-[#DCD6CD] font-mono font-bold text-[#6B828E] text-[11px] flex items-center justify-center flex-shrink-0 mt-0.5">${e.rank}</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-[#4A4E54] text-sm leading-snug">${e.name} <span class="text-[10px] font-normal text-[#8C8881]">(${e.area})</span></div>
+                                <div class="text-[11px] text-[#70747A] mt-0.5">${e.desc}</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-end flex-shrink-0">
+                            ${badgeHtml}
+                            ${jumpHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 升級版每日公費分帳小計算機 (splitModal)
+        function normalizeExpense(e) {
+            return {
+                id: e.id || ('exp-' + Date.now() + Math.random().toString(16).slice(2, 6)),
+                dayId: e.dayId || 'other',
+                title: e.title || '未命名花費',
+                payer: MEMBERS.includes(e.payer) ? e.payer : 'Michaelia',
+                amount: Number(e.amount) || 0,
+                participants: Array.isArray(e.participants) && e.participants.length > 0 ? e.participants : [...MEMBERS]
+            };
+        }
+
+        function getDayShortLabel(dayId) {
+            const found = EXPENSE_DAYS.find(d => d.id === dayId);
+            return found ? found.label : '行前/其他';
+        }
+
+        function openSplitModal() {
+            editingExpenseId = null;
+            resetExpenseForm();
+            const daySel = document.getElementById('expDay');
+            if (daySel && ['day1', 'day2', 'day3', 'day4'].includes(activeDayId)) {
+                daySel.value = activeDayId;
+            }
+            const m = document.getElementById('splitModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            renderSplitModal();
+        }
+        function closeSplitModal() {
+            editingExpenseId = null;
+            const m = document.getElementById('splitModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+        function setSplitDayFilter(dayId) {
+            activeSplitDayFilter = dayId;
+            renderSplitModal();
+        }
+        function resetExpenseForm() {
+            const titleEl = document.getElementById('expTitle');
+            const amountEl = document.getElementById('expAmount');
+            const formTitle = document.getElementById('splitFormTitle');
+            const submitBtn = document.getElementById('splitSubmitBtn');
+            const cancelBtn = document.getElementById('cancelEditExpBtn');
+            if (titleEl) titleEl.value = '';
+            if (amountEl) amountEl.value = '';
+            document.querySelectorAll('.exp-participant').forEach(cb => cb.checked = true);
+            if (formTitle) formTitle.innerHTML = `<i class="fa-solid fa-plus-circle text-[#6B828E] mr-1"></i>新增一筆花費`;
+            if (submitBtn) submitBtn.textContent = '新增這筆花費';
+            if (cancelBtn) cancelBtn.classList.add('hidden');
+        }
+        function cancelEditExpense() {
+            editingExpenseId = null;
+            resetExpenseForm();
+        }
+        function startEditExpense(expId) {
+            const targetRaw = (state.expenses || []).find(e => e.id === expId);
+            if (!targetRaw) return;
+            const target = normalizeExpense(targetRaw);
+            editingExpenseId = expId;
+
+            document.getElementById('expDay').value = target.dayId;
+            document.getElementById('expTitle').value = target.title;
+            document.getElementById('expPayer').value = target.payer;
+            document.getElementById('expAmount').value = target.amount;
+            document.querySelectorAll('.exp-participant').forEach(cb => {
+                cb.checked = target.participants.includes(cb.value);
+            });
+            document.getElementById('splitFormTitle').innerHTML = `<i class="fa-regular fa-pen-to-square text-[#6B828E] mr-1"></i>編輯花費項目`;
+            document.getElementById('splitSubmitBtn').textContent = '儲存修改';
+            document.getElementById('cancelEditExpBtn').classList.remove('hidden');
+        }
+        function submitExpense() {
+            const dayId = document.getElementById('expDay').value;
+            const title = document.getElementById('expTitle').value.trim();
+            const payer = document.getElementById('expPayer').value;
+            const amount = parseFloat(document.getElementById('expAmount').value);
+            const participants = Array.from(document.querySelectorAll('.exp-participant:checked')).map(cb => cb.value);
+
+            if (!title || isNaN(amount) || amount <= 0) {
+                return showToast('請輸入項目名稱與正確金額');
+            }
+            if (participants.length === 0) {
+                return showToast('請至少勾選一位分攤對象');
+            }
+            if (!Array.isArray(state.expenses)) state.expenses = [];
+
+            if (editingExpenseId) {
+                const idx = state.expenses.findIndex(e => e.id === editingExpenseId);
+                if (idx !== -1) {
+                    state.expenses[idx] = { id: editingExpenseId, dayId, title, payer, amount, participants };
+                    showToast(`已更新花費：${title}`);
+                }
+                editingExpenseId = null;
+            } else {
+                state.expenses.push({ id: 'exp-' + Date.now(), dayId, title, payer, amount, participants });
+                showToast(`已新增花費：${title}`);
+            }
+
+            resetExpenseForm();
+            saveState();
+            renderSplitModal();
+        }
+        function deleteExpense(id) {
+            state.expenses = (state.expenses || []).filter(e => e.id !== id);
+            if (editingExpenseId === id) cancelEditExpense();
+            saveState();
+            renderSplitModal();
+        }
+
+        function computeSplitSettlement(exps) {
+            const paidBy = {};
+            const owedBy = {};
+            MEMBERS.forEach(m => { paidBy[m] = 0; owedBy[m] = 0; });
+            let total = 0;
+
+            exps.forEach(raw => {
+                const e = normalizeExpense(raw);
+                total += e.amount;
+                paidBy[e.payer] = (paidBy[e.payer] || 0) + e.amount;
+                const share = e.amount / e.participants.length;
+                e.participants.forEach(p => {
+                    owedBy[p] = (owedBy[p] || 0) + share;
+                });
+            });
+
+            const balances = MEMBERS.map(m => ({
+                name: m,
+                paid: paidBy[m] || 0,
+                owed: owedBy[m] || 0,
+                net: (paidBy[m] || 0) - (owedBy[m] || 0)
+            }));
+
+            const debtors = balances.filter(b => b.net < -0.5).map(b => ({ name: b.name, amount: -b.net })).sort((a, b) => b.amount - a.amount);
+            const creditors = balances.filter(b => b.net > 0.5).map(b => ({ name: b.name, amount: b.net })).sort((a, b) => b.amount - a.amount);
+            const transfers = [];
+            let i = 0, j = 0;
+            while (i < debtors.length && j < creditors.length) {
+                const pay = Math.min(debtors[i].amount, creditors[j].amount);
+                if (pay >= 1) {
+                    transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(pay) });
+                }
+                debtors[i].amount -= pay;
+                creditors[j].amount -= pay;
+                if (debtors[i].amount < 0.5) i++;
+                if (creditors[j].amount < 0.5) j++;
+            }
+
+            return { total, balances, transfers };
+        }
+
+        function renderSplitModal() {
+            const allExps = (state.expenses || []).map(normalizeExpense);
+            const { total, balances, transfers } = computeSplitSettlement(allExps);
+
+            const summaryBox = document.getElementById('splitSummaryBox');
+            if (summaryBox) {
+                const transfersHtml = transfers.length > 0
+                    ? transfers.map(t => `
+                        <div class="flex items-center justify-between bg-white/80 rounded-xl px-2.5 py-1.5 border border-[#CBD4DA]">
+                            <span class="font-bold text-[#4A4E54]">${t.from} <i class="fa-solid fa-arrow-right text-[#9E7B78] mx-1"></i> ${t.to}</span>
+                            <span class="font-mono font-bold text-[#9E5B56]">NT$ ${t.amount.toLocaleString()}</span>
+                        </div>
+                    `).join('')
+                    : `<div class="text-center text-[#5B6F57] font-medium py-1">目前所有帳款已平衡！</div>`;
+
+                summaryBox.innerHTML = `
+                    <div class="flex justify-between items-center font-bold text-[#4A4E54]">
+                        <span>旅程總花費</span>
+                        <span class="font-mono text-sm">NT$ ${Math.round(total).toLocaleString()}</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 pt-1">
+                        ${balances.map(b => {
+                            const netRound = Math.round(b.net);
+                            const netCls = netRound > 0 ? 'text-[#5B6F57]' : (netRound < 0 ? 'text-[#9E5B56]' : 'text-[#7A7D82]');
+                            return `
+                                <div class="bg-white/70 rounded-xl p-2 text-center border border-[#CBD4DA]/60">
+                                    <div class="font-bold text-[#4A4E54]">${b.name}</div>
+                                    <div class="text-[10px] text-[#7A7D82]">已付 ${Math.round(b.paid).toLocaleString()}</div>
+                                    <div class="text-[10px] text-[#7A7D82]">應攤 ${Math.round(b.owed).toLocaleString()}</div>
+                                    <div class="font-mono font-bold text-[11px] ${netCls} mt-0.5">${netRound > 0 ? '+' + netRound : netRound}</div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                    <div class="pt-1.5 border-t border-[#CBD4DA] space-y-1.5">
+                        <div class="text-[11px] font-bold text-[#526570]"><i class="fa-solid fa-money-bill-transfer mr-1"></i>誰要付給誰（最佳結算）</div>
+                        ${transfersHtml}
+                    </div>
+                `;
+            }
+
+            const filterBar = document.getElementById('splitDayFilterBar');
+            if (filterBar) {
+                filterBar.innerHTML = EXPENSE_DAYS.map(d => {
+                    const sub = d.id === 'all'
+                        ? allExps.reduce((s, e) => s + e.amount, 0)
+                        : allExps.filter(e => e.dayId === d.id).reduce((s, e) => s + e.amount, 0);
+                    const isActive = activeSplitDayFilter === d.id;
+                    return `
+                        <button onclick="setSplitDayFilter('${d.id}')" class="flex-shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold transition ${isActive ? 'bg-[#6B828E] text-white' : 'bg-white border border-[#DCD6CD] text-[#666A70]'}">
+                            ${d.label} <span class="font-mono opacity-80">$${Math.round(sub).toLocaleString()}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            const shownExps = activeSplitDayFilter === 'all'
+                ? allExps
+                : allExps.filter(e => e.dayId === activeSplitDayFilter);
+
+            const listEl = document.getElementById('expenseList');
+            if (!listEl) return;
+            if (shownExps.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-3 text-xs text-[#A39B91] bg-white rounded-xl border border-dashed border-[#DCD6CD]">此分類目前沒有花費紀錄</div>`;
+            } else {
+                listEl.innerHTML = shownExps.map(e => {
+                    const partText = e.participants.length === MEMBERS.length ? '3人平分' : `${e.participants.join('、')}分`;
+                    return `
+                        <div class="flex items-center justify-between bg-white border border-[#DCD6CD] rounded-xl px-3 py-2 text-xs gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="px-1.5 py-0.5 rounded bg-[#FAF8F5] border border-[#DCD6CD] text-[10px] font-semibold text-[#6B828E]">${getDayShortLabel(e.dayId)}</span>
+                                    <span class="font-bold text-[#4A4E54] truncate">${e.title}</span>
+                                </div>
+                                <div class="text-[11px] text-[#8C8881] mt-0.5">${e.payer} 付款・${partText}</div>
+                            </div>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                <span class="font-mono font-bold text-[#6B828E]">NT$ ${Math.round(e.amount).toLocaleString()}</span>
+                                <button onclick="startEditExpense('${e.id}')" class="text-[#6B828E] hover:text-[#4A4E54] p-0.5" title="編輯"><i class="fa-regular fa-pen-to-square"></i></button>
+                                <button onclick="deleteExpense('${e.id}')" class="text-[#C8C2BA] hover:text-[#9E5B56] p-0.5" title="刪除"><i class="fa-regular fa-trash-can"></i></button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function copySplitSummary() {
+            const allExps = (state.expenses || []).map(normalizeExpense);
+            const { total, balances, transfers } = computeSplitSettlement(allExps);
+            const lines = [
+                '【金門馬拉松｜每日公費分帳結算】',
+                `總花費：NT$ ${Math.round(total).toLocaleString()}`,
+                '--- 每日小計 ---'
+            ];
+            EXPENSE_DAYS.filter(d => d.id !== 'all').forEach(d => {
+                const sub = allExps.filter(e => e.dayId === d.id).reduce((s, e) => s + e.amount, 0);
+                if (sub > 0) lines.push(`${d.label}：NT$ ${Math.round(sub).toLocaleString()}`);
+            });
+            lines.push('--- 個人明細 ---');
+            balances.forEach(b => {
+                const netRound = Math.round(b.net);
+                lines.push(`${b.name}：已付 ${Math.round(b.paid).toLocaleString()} / 應攤 ${Math.round(b.owed).toLocaleString()}（${netRound > 0 ? '+' + netRound : netRound}）`);
+            });
+            lines.push('--- 誰要付給誰（最佳結算）---');
+            if (transfers.length === 0) {
+                lines.push('所有帳款已平衡！');
+            } else {
+                transfers.forEach(t => lines.push(`${t.from} → ${t.to}：NT$ ${t.amount.toLocaleString()}`));
+            }
+            copyTextToClipboard(lines.join('\n'), '已複製分帳結算！可直接貼到 LINE 群組。');
+        }
+
+        // 老歌 Modal 與內建 Tone.js 八音盒背景音樂
+        let musicSynth = null;
+        let musicPart = null;
+        let isMusicPlaying = false;
+        let currentTrackKey = 'sweet';
+        const MUSIC_TRACKS = {
+            sweet: {
+                title: '甜蜜蜜（八音盒版）',
+                bpm: 108,
+                notes: [
+                    ['0:0:0', 'G4', '8n'], ['0:0:2', 'A4', '8n'], ['0:1:0', 'C5', '4n'], ['0:2:0', 'A4', '8n'], ['0:2:2', 'G4', '8n'], ['0:3:0', 'E4', '4n'],
+                    ['1:0:0', 'G4', '8n'], ['1:0:2', 'A4', '8n'], ['1:1:0', 'C5', '4n'], ['1:2:0', 'A4', '4n'], ['1:3:0', 'G4', '4n'],
+                    ['2:0:0', 'E4', '8n'], ['2:0:2', 'G4', '8n'], ['2:1:0', 'A4', '4n'], ['2:2:0', 'G4', '8n'], ['2:2:2', 'E4', '8n'], ['2:3:0', 'D4', '4n'],
+                    ['3:0:0', 'E4', '4n'], ['3:1:0', 'D4', '4n'], ['3:2:0', 'C4', '2n']
+                ]
+            },
+            moon: {
+                title: '月亮代表我的心（八音盒版）',
+                bpm: 78,
+                notes: [
+                    ['0:0:0', 'G4', '4n'], ['0:1:0', 'C5', '4n'], ['0:2:0', 'E5', '2n'],
+                    ['1:0:0', 'G4', '4n'], ['1:1:0', 'C5', '4n'], ['1:2:0', 'E5', '2n'],
+                    ['2:0:0', 'D5', '4n'], ['2:1:0', 'E5', '4n'], ['2:2:0', 'F5', '4n'], ['2:3:0', 'E5', '4n'],
+                    ['3:0:0', 'D5', '2n'], ['3:2:0', 'C5', '2n']
+                ]
+            },
+            town: {
+                title: '小城故事（八音盒版）',
+                bpm: 96,
+                notes: [
+                    ['0:0:0', 'E4', '8n'], ['0:0:2', 'G4', '8n'], ['0:1:0', 'A4', '8n'], ['0:1:2', 'G4', '8n'], ['0:2:0', 'E4', '4n'], ['0:3:0', 'D4', '4n'],
+                    ['1:0:0', 'C4', '4n'], ['1:1:0', 'D4', '4n'], ['1:2:0', 'E4', '2n'],
+                    ['2:0:0', 'G4', '8n'], ['2:0:2', 'A4', '8n'], ['2:1:0', 'C5', '8n'], ['2:1:2', 'A4', '8n'], ['2:2:0', 'G4', '4n'], ['2:3:0', 'E4', '4n'],
+                    ['3:0:0', 'D4', '4n'], ['3:1:0', 'E4', '4n'], ['3:2:0', 'C4', '2n']
+                ]
+            }
+        };
+
+        function openMusicModal() {
+            const m = document.getElementById('musicModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeMusicModal() {
+            const m = document.getElementById('musicModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+        async function startTrack(key) {
+            currentTrackKey = key;
+            const track = MUSIC_TRACKS[key] || MUSIC_TRACKS.sweet;
+            document.getElementById('nowPlayingTitle').textContent = track.title;
+            try {
+                if (typeof Tone === 'undefined') {
+                    return showToast('音訊元件尚未載入完成，請稍後再試');
+                }
+                await Tone.start();
+                if (!musicSynth) {
+                    musicSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.02, decay: 0.3, sustain: 0.15, release: 1.2 }
+                    }).toDestination();
+                    musicSynth.volume.value = -10;
+                }
+                Tone.Transport.stop();
+                Tone.Transport.cancel();
+                if (musicPart) {
+                    musicPart.dispose();
+                    musicPart = null;
+                }
+                Tone.Transport.bpm.value = track.bpm;
+                musicPart = new Tone.Part((time, val) => {
+                    musicSynth.triggerAttackRelease(val.note, val.dur, time);
+                }, track.notes.map(([time, note, dur]) => ({ time, note, dur })));
+                musicPart.loop = true;
+                musicPart.loopEnd = '4:0:0';
+                musicPart.start(0);
+                Tone.Transport.start();
+                isMusicPlaying = true;
+                updateMusicUI();
+            } catch (e) {
+                console.warn('Audio play error:', e);
+                showToast('瀏覽器阻擋了自動播放，請再點一次播放鍵');
+            }
+        }
+        function stopMusic() {
+            if (typeof Tone !== 'undefined') Tone.Transport.stop();
+            isMusicPlaying = false;
+            updateMusicUI();
+        }
+        function toggleBuiltInMusic() {
+            if (isMusicPlaying) stopMusic();
+            else startTrack(currentTrackKey);
+        }
+        function selectTrack(key) {
+            startTrack(key);
+        }
+        function updateMusicUI() {
+            const btn = document.getElementById('musicPlayBtn');
+            const disc = document.getElementById('musicDiscIcon');
+            if (btn) {
+                btn.innerHTML = isMusicPlaying
+                    ? `<i class="fa-solid fa-pause"></i><span>暫停</span>`
+                    : `<i class="fa-solid fa-play"></i><span>播放</span>`;
+            }
+            if (disc) {
+                if (isMusicPlaying) disc.classList.add('fa-spin');
+                else disc.classList.remove('fa-spin');
+            }
+        }
+
+        // 馬拉松行前打包檢查 Modal (0/15)
+        const MARATHON_PACK_GROUPS = [
+            {
+                title: '比賽必備',
+                icon: 'fa-medal',
+                items: [
+                    { id: 'mp-1', text: '號碼布及晶片' },
+                    { id: 'mp-2', text: '跑鞋、運動襪' },
+                    { id: 'mp-3', text: '比賽服裝' },
+                    { id: 'mp-4', text: '運動手錶（先充電）' },
+                    { id: 'mp-5', text: '能量膠／熟悉的補給品' }
+                ]
+            },
+            {
+                title: '保暖與盥洗',
+                icon: 'fa-shirt',
+                items: [
+                    { id: 'mp-6', text: '防風外套' },
+                    { id: 'mp-7', text: '手套、帽子' },
+                    { id: 'mp-8', text: '換洗衣物' },
+                    { id: 'mp-9', text: '毛巾、盥洗用品' },
+                    { id: 'mp-10', text: '凡士林／防磨膏' }
+                ]
+            },
+            {
+                title: '其他',
+                icon: 'fa-suitcase-rolling',
+                items: [
+                    { id: 'mp-11', text: '身分證' },
+                    { id: 'mp-12', text: '手機及充電器' },
+                    { id: 'mp-13', text: '行動電源' },
+                    { id: 'mp-14', text: '水壺' },
+                    { id: 'mp-15', text: '賽後替換鞋或拖鞋' }
+                ]
+            }
+        ];
+
+        function loadMarathonPackDone() {
+            try {
+                const raw = localStorage.getItem('kinmen_marathon_pack_done_v1');
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+        function saveMarathonPackDone(doneMap) {
+            try {
+                localStorage.setItem('kinmen_marathon_pack_done_v1', JSON.stringify(doneMap));
+            } catch (e) {}
+        }
+        function toggleMarathonPack(id) {
+            const doneMap = loadMarathonPackDone();
+            doneMap[id] = !doneMap[id];
+            saveMarathonPackDone(doneMap);
+            renderMarathonPack();
+        }
+        function resetMarathonPack() {
+            saveMarathonPackDone({});
+            renderMarathonPack();
+            showToast('已重設馬拉松打包勾選紀錄');
+        }
+        function renderMarathonPack() {
+            const doneMap = loadMarathonPackDone();
+            const total = MARATHON_PACK_GROUPS.reduce((sum, g) => sum + g.items.length, 0);
+            const doneCount = MARATHON_PACK_GROUPS.reduce((sum, g) => sum + g.items.filter(it => doneMap[it.id]).length, 0);
+            const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+
+            const pEl = document.getElementById('marathonPackProgress');
+            const barEl = document.getElementById('marathonPackProgressBar');
+            if (pEl) pEl.textContent = `${doneCount}/${total} 已完成`;
+            if (barEl) barEl.style.width = `${pct}%`;
+
+            const listEl = document.getElementById('marathonPackList');
+            if (!listEl) return;
+            listEl.innerHTML = MARATHON_PACK_GROUPS.map(group => `
+                <div class="bg-white border border-[#DCD6CD] rounded-2xl p-3">
+                    <div class="text-xs font-bold text-[#9E7B78] mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid ${group.icon}"></i>
+                        <span>${group.title}</span>
+                    </div>
+                    <div class="space-y-1.5">
+                        ${group.items.map(it => {
+                            const checked = !!doneMap[it.id];
+                            return `
+                                <label class="flex items-center gap-2 text-xs cursor-pointer py-0.5">
+                                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleMarathonPack('${it.id}')" class="accent-[#9E7B78] w-4 h-4 rounded">
+                                    <span class="${checked ? 'line-through text-[#A39B91]' : 'text-[#4A4E54]'}">${it.text}</span>
+                                </label>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+        function toggleChecklistModal() {
+            const m = document.getElementById('checklistModal');
+            if (m.classList.contains('hidden')) {
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+                renderMarathonPack();
+            } else {
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            }
+        }
+
+        // 地圖模式切換與手繪動畫
+        function switchMapMode(mode) {
+            mapMode = mode;
+            const illusWrap = document.getElementById('illustratedMapWrap');
+            const realWrap = document.getElementById('dayMap');
+            const btnIllus = document.getElementById('btnMapIllustrated');
+            const btnMarathon = document.getElementById('btnMapMarathon');
+            const btnReal = document.getElementById('btnMapReal');
+            const walkBtn = document.getElementById('toggleWalkBtn');
+            const legendText = document.getElementById('walkerLegendText');
+
+            const activeCls = 'px-2.5 py-1 rounded-full font-semibold bg-[#6B828E] text-white transition';
+            const idleCls = 'px-2.5 py-1 rounded-full font-medium text-[#666A70] transition';
+            btnIllus.className = mode === 'illustrated' ? activeCls : idleCls;
+            btnMarathon.className = mode === 'marathon' ? activeCls : idleCls;
+            btnReal.className = mode === 'real' ? activeCls : idleCls;
+
+            const day = baseItinerary.find(d => d.id === activeDayId);
+            if (mode === 'illustrated') {
+                illusWrap.classList.remove('hidden');
+                realWrap.classList.add('hidden');
+                walkBtn.classList.remove('hidden');
+                if (legendText) legendText.textContent = '三人散步中';
+                renderCuteMap(day);
+            } else if (mode === 'marathon') {
+                illusWrap.classList.remove('hidden');
+                realWrap.classList.add('hidden');
+                walkBtn.classList.remove('hidden');
+                if (legendText) legendText.textContent = '三人半馬奔跑中';
+                renderMarathonMap();
+            } else {
+                illusWrap.classList.add('hidden');
+                realWrap.classList.remove('hidden');
+                walkBtn.classList.add('hidden');
+                initOrUpdateMap(day);
+            }
+        }
+
+        function toggleWalkAnimation() {
+            isWalking = !isWalking;
+            const btn = document.getElementById('toggleWalkBtn');
+            btn.innerHTML = isWalking
+                ? `<i class="fa-solid fa-pause text-[10px]"></i><span>暫停動畫</span>`
+                : `<i class="fa-solid fa-play text-[10px]"></i><span>繼續走行程</span>`;
+            if (isWalking) {
+                walkLastTime = performance.now();
+                walkRaf = requestAnimationFrame(stepWalkAnimation);
+            }
+        }
+
+        function projectToCuteSvg(lat, lng) {
+            const minLng = 118.275, maxLng = 118.465;
+            const minLat = 24.375, maxLat = 24.535;
+            if (lng > 120 || lat > 24.6) return { x: 430, y: 270 };
+            const x = 90 + ((lng - minLng) / (maxLng - minLng)) * 620;
+            const y = 370 - ((lat - minLat) / (maxLat - minLat)) * 310;
+            return { x: Math.max(70, Math.min(730, x)), y: Math.max(55, Math.min(375, y)) };
+        }
+
+        function getWalkersSvg() {
+            return `
+                <g id="walkerLayer">
+                    <g id="walkerM">
+                        <g class="walker-bob">
+                            <circle r="13" fill="#C87A7A" stroke="#FFFFFF" stroke-width="2.2"/>
+                            <circle cx="-6" cy="-7" r="3.2" fill="#5D4A42"/>
+                            <circle cx="6" cy="-7" r="3.2" fill="#5D4A42"/>
+                            <circle cy="0.5" r="7.2" fill="#FCE5D2"/>
+                            <path d="M-7.2,-0.5 Q0,-8.5 7.2,-0.5 Q3,-3 0,-2 Q-3,-3 -7.2,-0.5 Z" fill="#5D4A42"/>
+                            <circle cx="-2.4" cy="1.2" r="0.9" fill="#4A4E54"/>
+                            <circle cx="2.4" cy="1.2" r="0.9" fill="#4A4E54"/>
+                            <circle cx="-4.3" cy="2.8" r="1.2" fill="#F2AFA7" opacity="0.8"/>
+                            <circle cx="4.3" cy="2.8" r="1.2" fill="#F2AFA7" opacity="0.8"/>
+                            <path d="M-1.5,3.8 Q0,5.2 1.5,3.8" fill="none" stroke="#9E6254" stroke-width="1" stroke-linecap="round"/>
+                        </g>
+                    </g>
+                    <g id="walkerG">
+                        <g class="walker-bob" style="animation-delay:0.18s">
+                            <circle r="13" fill="#5B8296" stroke="#FFFFFF" stroke-width="2.2"/>
+                            <path d="M-8.5,2 Q-9,-7 0,-8 Q9,-7 8.5,2 Q8.5,8.5 5.5,8.5 L-5.5,8.5 Q-8.5,8.5 -8.5,2 Z" fill="#6E5242"/>
+                            <circle cy="0.5" r="6.8" fill="#FCE5D2"/>
+                            <path d="M-7,-1 Q0,-7.5 7,-1 Q2,-3.5 0,-1.5 Q-3,-3.5 -7,-1 Z" fill="#6E5242"/>
+                            <circle cx="-2.2" cy="1.2" r="0.9" fill="#4A4E54"/>
+                            <circle cx="2.2" cy="1.2" r="0.9" fill="#4A4E54"/>
+                            <circle cx="-4" cy="2.8" r="1.2" fill="#F2AFA7" opacity="0.8"/>
+                            <circle cx="4" cy="2.8" r="1.2" fill="#F2AFA7" opacity="0.8"/>
+                            <path d="M-1.5,3.8 Q0,5.1 1.5,3.8" fill="none" stroke="#9E6254" stroke-width="1" stroke-linecap="round"/>
+                        </g>
+                    </g>
+                    <g id="walkerA">
+                        <g class="walker-bob" style="animation-delay:0.36s">
+                            <circle r="13" fill="#6E9472" stroke="#FFFFFF" stroke-width="2.2"/>
+                            <path d="M-7.5,2 Q-7.5,-6 0,-7 Q7.5,-6 7.5,2 Q7.5,6.5 4.5,6.5 L-4.5,6.5 Q-7.5,6.5 -7.5,2 Z" fill="#4A3D36"/>
+                            <circle cy="1" r="6.6" fill="#FCE5D2"/>
+                            <path d="M-7.5,-3 Q0,-10.5 7.5,-3 Q0,-1.5 -7.5,-3 Z" fill="#D9B89C" stroke="#B59275" stroke-width="0.8"/>
+                            <circle cx="-2.2" cy="1.6" r="0.9" fill="#4A4E54"/>
+                            <circle cx="2.2" cy="1.6" r="0.9" fill="#4A4E54"/>
+                            <circle cx="-4" cy="3.2" r="1.2" fill="#F2AFA7" opacity="0.8"/>
+                            <circle cx="4" cy="3.2" r="1.2" fill="#F2AFA7" opacity="0.8"/>
+                            <path d="M-1.5,4.2 Q0,5.4 1.5,4.2" fill="none" stroke="#9E6254" stroke-width="1" stroke-linecap="round"/>
+                        </g>
+                    </g>
+                </g>
+            `;
+        }
+
+        function renderCuteMap(day) {
+            const svg = document.getElementById('cuteMapSvg');
+            if (!svg) return;
+            if (walkRaf) cancelAnimationFrame(walkRaf);
+
+            const items = getDayItems(day).filter(i => i.lat && i.lng && i.lng < 120);
+            let pts = items.map(i => ({ ...i, ...projectToCuteSvg(i.lat, i.lng) }));
+
+            if (pts.length >= 2) {
+                const n = pts.length;
+                pts = pts.map((p, idx) => {
+                    const t = n === 1 ? 0.5 : idx / (n - 1);
+                    if (n <= 7) {
+                        const x = 165 + t * 470;
+                        const y = 215 - Math.sin(t * Math.PI) * 58;
+                        return { ...p, x, y, labelDir: (idx % 2 === 0 ? 'bottom' : 'top') };
+                    } else {
+                        const split = Math.ceil(n / 2);
+                        if (idx < split) {
+                            const rt = split === 1 ? 0.5 : idx / (split - 1);
+                            const x = 185 + rt * 455;
+                            const y = 148 - Math.sin(rt * Math.PI) * 28;
+                            return { ...p, x, y, labelDir: 'top' };
+                        } else {
+                            const bt = (n - split) === 1 ? 0.5 : (idx - split) / (n - split - 1);
+                            const x = 640 - bt * 455;
+                            const y = 274 + Math.sin(bt * Math.PI) * 24;
+                            return { ...p, x, y, labelDir: 'bottom' };
+                        }
+                    }
+                });
+            }
+
+            let pathD = '';
+            if (pts.length > 0) {
+                pathD = `M ${pts[0].x} ${pts[0].y}`;
+                for (let i = 1; i < pts.length; i++) {
+                    const prev = pts[i - 1];
+                    const curr = pts[i];
+                    const isTurnCorner = (curr.labelDir !== prev.labelDir) && pts.length > 7;
+                    if (isTurnCorner) {
+                        pathD += ` C ${prev.x + 85} ${prev.y}, ${curr.x + 85} ${curr.y}, ${curr.x} ${curr.y}`;
+                    } else {
+                        pathD += ` Q ${(prev.x + curr.x) / 2} ${(prev.y + curr.y) / 2}, ${curr.x} ${curr.y}`;
+                    }
+                }
+            }
+
+            const bgSvg = `
+                <defs>
+                    <filter id="paperShadow" x="-10%" y="-10%" width="120%" height="120%">
+                        <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#5B6D75" flood-opacity="0.16"/>
+                    </filter>
+                </defs>
+                <path d="M25,90 Q45,82 65,90 T105,90" fill="none" stroke="#B7CDD6" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M670,70 Q690,62 710,70 T750,70" fill="none" stroke="#B7CDD6" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M60,340 Q80,332 100,340 T140,340" fill="none" stroke="#B7CDD6" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M640,350 Q660,342 680,350 T720,350" fill="none" stroke="#B7CDD6" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M125,295 C95,270 95,210 130,175 C165,140 230,150 275,180 C315,205 375,185 435,165 C500,145 555,95 625,100 C680,105 715,155 695,215 C675,270 615,295 550,285 C495,275 450,310 385,320 C310,330 235,360 175,340 C150,330 140,310 125,295 Z"
+                    fill="#F4EDE2" stroke="#D5C8B5" stroke-width="5" stroke-linejoin="round" filter="url(#paperShadow)"/>
+                <path d="M460,210 C490,185 555,180 585,205 C605,220 570,250 520,245 C480,242 445,228 460,210 Z" fill="#DDE6D5" opacity="0.9"/>
+                <path d="M210,245 C235,225 280,230 295,255 C305,275 265,295 230,285 C205,278 195,260 210,245 Z" fill="#DDE6D5" opacity="0.85"/>
+                <path d="M510,222 L532,188 L554,222 Z" fill="#9FB09A" stroke="#7E917A" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M525,198 L532,188 L539,198 Z" fill="#F2EFE9"/>
+                <text x="532" y="236" text-anchor="middle" font-size="10" fill="#6F7E6B" font-weight="600">太武山</text>
+                <g transform="translate(618, 175)">
+                    <path d="M-12,0 Q0,-5 12,-10 Q24,-5 36,0 L32,4 Q12,-4 -8,4 Z" fill="#C98A7A" stroke="#9E6254" stroke-width="1"/>
+                    <rect x="-4" y="3" width="32" height="11" rx="1" fill="#FBF8F3" stroke="#D5C8B5" stroke-width="1"/>
+                    <rect x="9" y="7" width="6" height="7" fill="#6B828E"/>
+                </g>
+                <g transform="translate(572, 238)">
+                    <circle cx="0" cy="-7" r="7" fill="#C9B39B" stroke="#8A735A" stroke-width="1.2"/>
+                    <circle cx="-2.5" cy="-8" r="1.1" fill="#4A4E54"/>
+                    <circle cx="2.5" cy="-8" r="1.1" fill="#4A4E54"/>
+                    <path d="M-2.5,-4 Q0,-2 2.5,-4" fill="none" stroke="#9E6254" stroke-width="1.2" stroke-linecap="round"/>
+                    <rect x="-5" y="0" width="10" height="8" rx="3" fill="#C9B39B" stroke="#8A735A" stroke-width="1.2"/>
+                    <text x="0" y="18" text-anchor="middle" font-size="8.5" fill="#8A735A" font-weight="600">風獅爺</text>
+                </g>
+                <path d="M40,260 C35,235 65,220 85,235 C100,248 92,285 68,290 C48,294 42,276 40,260 Z"
+                    fill="#F4EDE2" stroke="#D5C8B5" stroke-width="4" filter="url(#paperShadow)"/>
+                <text x="67" y="264" text-anchor="middle" font-size="9" fill="#8C8375" font-weight="600">小金門</text>
+                <path d="M88,248 Q110,238 132,248" fill="none" stroke="#9E7B78" stroke-width="2.5"/>
+                <path d="M102,245 L102,232 L106,243 M118,245 L118,232 L114,243" fill="none" stroke="#9E7B78" stroke-width="1.5" stroke-linecap="round"/>
+                <text x="110" y="226" text-anchor="middle" font-size="8.5" fill="#9E7B78" font-weight="600">金門大橋</text>
+                <g fill="#FFFFFF" opacity="0.72">
+                    <path d="M170,68 Q170,56 184,56 Q192,46 206,52 Q220,48 224,62 Q234,62 234,72 Q234,80 220,80 L180,80 Q170,80 170,68 Z"/>
+                    <path d="M605,58 Q605,48 618,48 Q624,40 636,45 Q648,42 652,54 Q660,54 660,62 Q660,68 648,68 L614,68 Q605,68 605,58 Z"/>
+                </g>
+                <g transform="translate(740, 355)" opacity="0.65">
+                    <circle r="18" fill="#FAF8F5" stroke="#9E968A" stroke-width="1.5"/>
+                    <path d="M0,-13 L4,0 L0,13 L-4,0 Z" fill="#9E7B78"/>
+                    <path d="M-13,0 L0,-4 L13,0 L0,4 Z" fill="#6B828E"/>
+                    <text y="-22" text-anchor="middle" font-size="9" font-weight="700" fill="#6B645A">N</text>
+                </g>
+            `;
+
+            const routeSvg = pathD ? `<path id="cuteRoutePath" d="${pathD}" fill="none" stroke="#9E7B78" stroke-width="3.5" stroke-dasharray="7 7" stroke-linecap="round" opacity="0.88"/>` : '';
+            const pinsSvg = pts.map((p, idx) => {
+                const emoji = getSpotEmoji(p.name, p.type);
+                const shortName = (p.name || '').replace(/｜.*/, '').replace(/（.*?）/g, '');
+                const labelY = p.labelDir === 'top' ? -23 : 31;
+                return `
+                    <g transform="translate(${p.x}, ${p.y})" class="cursor-pointer" onclick="onCutePinClick(${idx})">
+                        <circle r="16" fill="#FFFFFF" stroke="${p.type === 'food' ? '#C98A7A' : (p.type === 'spot' ? '#8A9A86' : '#6B828E')}" stroke-width="2.5" filter="url(#paperShadow)"/>
+                        <text y="5.5" text-anchor="middle" font-size="14">${emoji}</text>
+                        <circle cx="12" cy="-12" r="8" fill="#6B828E" stroke="#FFFFFF" stroke-width="1.5"/>
+                        <text x="12" y="-8.5" text-anchor="middle" font-size="9" font-weight="700" fill="#FFFFFF">${idx + 1}</text>
+                        <text y="${labelY}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#4A4E54" stroke="#F4EDE2" stroke-width="3.5" paint-order="stroke">${shortName}</text>
+                    </g>
+                `;
+            }).join('');
+
+            svg.innerHTML = bgSvg + routeSvg + pinsSvg + getWalkersSvg();
+            window._cutePts = pts;
+            const statusEl = document.getElementById('cuteMapStatus');
+            if (pts.length === 0 && statusEl) {
+                statusEl.textContent = '📍 本日暫無金門島內座標';
+            }
+            walkProgress = 0;
+            walkLastTime = performance.now();
+            if (isWalking && pathD) {
+                walkRaf = requestAnimationFrame(stepWalkAnimation);
+            } else {
+                positionWalkersAt(0);
+            }
+        }
+
+        function onCutePinClick(idx) {
+            const p = window._cutePts && window._cutePts[idx];
+            if (!p) return;
+            showToast(`${idx + 1}. ${p.name}（${p.time}）`);
+        }
+
+        function positionWalkersAt(progress) {
+            const pathEl = document.getElementById('cuteRoutePath');
+            const statusEl = document.getElementById('cuteMapStatus');
+            if (!pathEl || typeof pathEl.getTotalLength !== 'function') return;
+            try {
+                const totalLen = pathEl.getTotalLength();
+                if (!totalLen || totalLen <= 0) return;
+
+                const offsets = [0, -24, -48];
+                const ids = ['walkerM', 'walkerG', 'walkerA'];
+                ids.forEach((id, i) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    let dist = (progress * totalLen) + offsets[i];
+                    if (dist < 0) dist = 0;
+                    if (dist > totalLen) dist = totalLen;
+                    const pt = pathEl.getPointAtLength(dist);
+                    el.setAttribute('transform', `translate(${pt.x}, ${pt.y - 6})`);
+                });
+
+                if (statusEl && window._cutePts && window._cutePts.length > 0) {
+                    const idx = Math.min(window._cutePts.length - 1, Math.floor(progress * window._cutePts.length));
+                    statusEl.textContent = `🚶‍♀️ 前往：${window._cutePts[idx].name.replace(/｜.*/, '')}`;
+                }
+            } catch (e) {}
+        }
+
+        function stepWalkAnimation(now) {
+            if (!isWalking || (mapMode !== 'illustrated' && mapMode !== 'marathon')) return;
+            const dt = (now - walkLastTime) / 1000;
+            walkLastTime = now;
+            const speed = mapMode === 'marathon' ? 0.068 : 0.085;
+            walkProgress += dt * speed;
+            if (walkProgress > 1.05) walkProgress = 0;
+            positionWalkersAt(Math.min(1, walkProgress));
+            walkRaf = requestAnimationFrame(stepWalkAnimation);
+        }
+
+        function renderMarathonMap() {
+            const svg = document.getElementById('cuteMapSvg');
+            if (!svg) return;
+            if (walkRaf) cancelAnimationFrame(walkRaf);
+
+            const marathonStops = [
+                { emoji: '🏁', label: 'S/F 起跑', sub: '民族路', color: '#45B08C' },
+                { emoji: '💧', label: '5KM 瓊安路', sub: '水站・廁所', color: '#6B828E' },
+                { emoji: '🔄', label: '7.5KM 折返點', sub: '瓊安路', color: '#C98A7A' },
+                { emoji: '💧', label: '10KM 瓊安路', sub: '水站・廁所', color: '#6B828E' },
+                { emoji: '🧽', label: '12.5KM 頂林路', sub: '海綿・水站', color: '#8A9A86' },
+                { emoji: '📢', label: '15KM 北山播音牆', sub: '寧湖路', color: '#C98A7A' },
+                { emoji: '🌅', label: '17.5KM 慈湖落日', sub: '慈湖路三段', color: '#D98A4E' },
+                { emoji: '⛵', label: '20KM 同安渡船頭', sub: '慈湖路二段', color: '#6B828E' },
+                { emoji: '🎉', label: 'S/F 終點衝線', sub: '21.0975KM', color: '#45B08C' }
+            ];
+
+            const n = marathonStops.length;
+            const split = 5;
+            const pts = marathonStops.map((s, idx) => {
+                if (idx < split) {
+                    const rt = idx / (split - 1);
+                    const x = 165 + rt * 475;
+                    const y = 148 - Math.sin(rt * Math.PI) * 24;
+                    return { ...s, x, y, labelDir: 'top' };
+                } else {
+                    const bt = (idx - split) / (n - split - 1);
+                    const x = 640 - bt * 475;
+                    const y = 278 + Math.sin(bt * Math.PI) * 22;
+                    return { ...s, x, y, labelDir: 'bottom' };
+                }
+            });
+
+            let pathD = `M ${pts[0].x} ${pts[0].y}`;
+            for (let i = 1; i < pts.length; i++) {
+                const prev = pts[i - 1];
+                const curr = pts[i];
+                if (i === split) {
+                    pathD += ` C ${prev.x + 88} ${prev.y}, ${curr.x + 88} ${curr.y}, ${curr.x} ${curr.y}`;
+                } else {
+                    pathD += ` Q ${(prev.x + curr.x) / 2} ${(prev.y + curr.y) / 2}, ${curr.x} ${curr.y}`;
+                }
+            }
+
+            const bgSvg = `
+                <defs>
+                    <filter id="paperShadow" x="-10%" y="-10%" width="120%" height="120%">
+                        <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#5B6D75" flood-opacity="0.16"/>
+                    </filter>
+                </defs>
+                <path d="M25,90 Q45,82 65,90 T105,90" fill="none" stroke="#B7CDD6" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M670,70 Q690,62 710,70 T750,70" fill="none" stroke="#B7CDD6" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M125,295 C95,270 95,210 130,175 C165,140 230,150 275,180 C315,205 375,185 435,165 C500,145 555,95 625,100 C680,105 715,155 695,215 C675,270 615,295 550,285 C495,275 450,310 385,320 C310,330 235,360 175,340 C150,330 140,310 125,295 Z"
+                    fill="#F4EDE2" stroke="#D5C8B5" stroke-width="5" stroke-linejoin="round" filter="url(#paperShadow)"/>
+                <path d="M375,226 L397,192 L419,226 Z" fill="#9FB09A" stroke="#7E917A" stroke-width="2" stroke-linejoin="round"/>
+                <text x="397" y="240" text-anchor="middle" font-size="10" fill="#6F7E6B" font-weight="600">太武山</text>
+                <g transform="translate(278, 22)">
+                    <rect width="244" height="30" rx="15" fill="#FFFFFF" stroke="#45B08C" stroke-width="2" filter="url(#paperShadow)"/>
+                    <text x="122" y="19" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2B7A60">🏃‍♀️ 2027 金門半馬 21.0975 KM</text>
+                </g>
+            `;
+            const routeSvg = `<path id="cuteRoutePath" d="${pathD}" fill="none" stroke="#45B08C" stroke-width="4" stroke-dasharray="7 7" stroke-linecap="round" opacity="0.9"/>`;
+            const pinsSvg = pts.map((p, idx) => {
+                const labelY = p.labelDir === 'top' ? -24 : 31;
+                const subY = p.labelDir === 'top' ? -37 : 44;
+                return `
+                    <g transform="translate(${p.x}, ${p.y})" class="cursor-pointer" onclick="onCutePinClick(${idx})">
+                        <circle r="16" fill="#FFFFFF" stroke="${p.color}" stroke-width="2.5" filter="url(#paperShadow)"/>
+                        <text y="5.5" text-anchor="middle" font-size="14">${p.emoji}</text>
+                        <circle cx="12" cy="-12" r="8" fill="#45B08C" stroke="#FFFFFF" stroke-width="1.5"/>
+                        <text x="12" y="-8.5" text-anchor="middle" font-size="9" font-weight="700" fill="#FFFFFF">${idx + 1}</text>
+                        <text y="${labelY}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#4A4E54" stroke="#F4EDE2" stroke-width="3.5" paint-order="stroke">${p.label}</text>
+                        <text y="${subY}" text-anchor="middle" font-size="8.5" font-weight="600" fill="#7A7D82" stroke="#F4EDE2" stroke-width="3" paint-order="stroke">${p.sub}</text>
+                    </g>
+                `;
+            }).join('');
+
+            svg.innerHTML = bgSvg + routeSvg + pinsSvg + getWalkersSvg();
+            window._cutePts = pts.map(p => ({ name: `${p.label}（${p.sub}）`, time: '半馬路線' }));
+            walkProgress = 0;
+            walkLastTime = performance.now();
+            if (isWalking) {
+                walkRaf = requestAnimationFrame(stepWalkAnimation);
+            } else {
+                positionWalkersAt(0);
+            }
+        }
+
+        function initOrUpdateMap(day) {
+            if (!map) {
+                map = L.map('dayMap', { scrollWheelZoom: false }).setView([24.44, 118.35], 12);
+                L.tileLayer('https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}', {
+                    attribution: '&copy; 國土測繪中心 NLSC',
+                    maxZoom: 18
+                }).addTo(map);
+                mapLayerGroup = L.layerGroup().addTo(map);
+            }
+            mapLayerGroup.clearLayers();
+
+            const items = getDayItems(day).filter(i => i.lat && i.lng);
+            const routePoints = [];
+
+            items.forEach((item, idx) => {
+                const pt = [item.lat, item.lng];
+                routePoints.push(pt);
+                const icon = L.divIcon({
+                    className: 'custom-marker',
+                    html: `<span>${idx + 1}</span>`,
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                });
+                const navLink = `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`;
+                const marker = L.marker(pt, { icon }).bindPopup(
+                    `<div class="text-xs"><div class="font-bold text-[#4A4E54]">${idx + 1}. ${item.name}</div><div class="text-[#7A7D82] mt-0.5">${item.time} • 停留 ${item.duration}</div><a href="${navLink}" target="_blank" class="inline-block mt-1.5 text-[#6B828E] font-semibold underline">開啟 Google Maps 導航</a></div>`
+                );
+                mapLayerGroup.addLayer(marker);
+            });
+
+            if (routePoints.length > 1) {
+                const polyline = L.polyline(routePoints, {
+                    color: '#9E7B78',
+                    weight: 3,
+                    opacity: 0.85,
+                    dashArray: '6, 8'
+                });
+                mapLayerGroup.addLayer(polyline);
+            }
+
+            getDayBackups(day).forEach(b => {
+                if (b.lat && b.lng) {
+                    const icon = L.divIcon({
+                        className: 'backup-marker',
+                        html: `<span>備</span>`,
+                        iconSize: [22, 22],
+                        iconAnchor: [11, 11]
+                    });
+                    const marker = L.marker([b.lat, b.lng], { icon }).bindPopup(
+                        `<div class="text-xs"><div class="font-bold text-[#8A735A]">【順路備案】${b.name}</div><div class="text-[#7A7D82] mt-0.5">${b.note}</div></div>`
+                    );
+                    mapLayerGroup.addLayer(marker);
+                }
+            });
+
+            if (routePoints.length > 0) {
+                const bounds = L.latLngBounds(routePoints);
+                map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
+            }
+            setTimeout(() => map.invalidateSize(), 150);
+        }
+
+        // 行程卡片渲染與篩選
+        function getTypeBadge(type) {
+            if (type === 'food') return { text: '美食', cls: 'bg-[#EFE3DC] text-[#8C624C] border-[#DFCFC5]', icon: 'fa-utensils' };
+            if (type === 'spot') return { text: '景點', cls: 'bg-[#E1E7E0] text-[#5B6F57] border-[#CBD5CA]', icon: 'fa-camera' };
+            return { text: '重要/住宿', cls: 'bg-[#DFE4E8] text-[#526570] border-[#CBD4DA]', icon: 'fa-flag' };
+        }
+
+        function getSpotEmoji(name, type) {
+            const n = name || '';
+            if (n.includes('機場') || n.includes('起飛') || n.includes('飛')) return '✈️';
+            if (n.includes('民宿') || n.includes('起床') || n.includes('回民宿')) return '🏡';
+            if (n.includes('馬拉松') || n.includes('賽事')) return '🏃‍♀️';
+            if (n.includes('出發') || n.includes('前往')) return '🛵';
+            if (n.includes('海鮮')) return '🦀';
+            if (n.includes('粥')) return '🥣';
+            if (n.includes('油條')) return '🥖';
+            if (n.includes('咖啡') || n.includes('珈琲') || n.includes('喫茶') || n.includes('茶')) return '☕';
+            if (n.includes('牛家莊') || n.includes('肉乾') || n.includes('牛肉')) return '🥩';
+            if (n.includes('蚵嗲') || n.includes('鍋貼') || n.includes('小吃')) return '🥟';
+            if (n.includes('燒餅') || n.includes('早餐') || n.includes('金許園')) return '🥐';
+            if (n.includes('食堂') || n.includes('午餐') || n.includes('晚餐')) return '🍱';
+            if (n.includes('坑道') || n.includes('砲陣地') || n.includes('三角堡') || n.includes('戰史館')) return '🛡️';
+            if (n.includes('建功嶼') || n.includes('沙灘') || n.includes('海堤')) return '🐚';
+            if (n.includes('落日') || n.includes('夕陽')) return '🌅';
+            if (n.includes('洋樓') || n.includes('聚落') || n.includes('民俗') || n.includes('莒光樓')) return '🏛️';
+            if (n.includes('老街') || n.includes('模範街') || n.includes('藝文')) return '🏮';
+            if (n.includes('電瓶車')) return '🚃';
+            if (n.includes('觀測所') || n.includes('播音牆')) return '🔭';
+            if (type === 'food') return '🍽️';
+            if (type === 'spot') return '📍';
+            return '⭐';
+        }
+
+        function renderCard(item, index, isBackup = false) {
+            const badge = getTypeBadge(item.type);
+            const emoji = getSpotEmoji(item.name, item.type);
+            const checkedMap = loadCheckedSpots();
+            const isChecked = !isBackup && !!checkedMap[item.id];
+            const borderCls = isBackup
+                ? 'border-[#DFD3C3] bg-[#FAF6F0]'
+                : (isChecked ? 'border-[#CBD5CA] bg-[#F6F8F5] opacity-85' : 'border-[#DCD6CD] bg-white');
+            const badgeNum = isBackup ? '備' : (index + 1);
+            const numBg = isBackup ? 'bg-[#C9B39B]/35 border border-[#C9B39B]' : 'bg-[#FAF8F5] border border-[#DCD6CD]';
+            const checkBtn = !isBackup
+                ? `<button onclick="toggleCheckSpot('${item.id}')" class="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-lg transition flex-shrink-0 ${isChecked ? 'bg-[#8A9A86] text-white' : 'bg-[#FAF8F5] border border-[#DCD6CD] text-[#666A70] hover:border-[#8A9A86] hover:text-[#5B6F57]'}" title="記錄是否已走過">
+                    <i class="fa-solid ${isChecked ? 'fa-circle-check' : 'fa-check'}"></i><span>${isChecked ? '已打卡' : '打卡'}</span>
+                   </button>`
+                : '';
+            const navBtn = (item.lat && item.lng)
+                ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-medium text-[#6B828E] bg-[#EEF2F4] hover:bg-[#6B828E] hover:text-white px-2.5 py-1 rounded-lg transition flex-shrink-0" title="開啟 Google Maps 導航"><i class="fa-solid fa-diamond-turn-right"></i><span>導航</span></a>`
+                : '';
+            const promoteBtn = isBackup
+                ? `<button onclick="promoteBackup('${item.id}')" class="inline-flex items-center gap-1 text-[11px] font-semibold text-white bg-[#9E7B78] hover:bg-[#876562] px-2.5 py-1 rounded-lg transition flex-shrink-0"><i class="fa-solid fa-plus"></i><span>加入這天行程</span></button>`
+                : '';
+            const isCustomSpot = !isBackup && item.id && item.id.startsWith('custom-');
+            const customBtns = isCustomSpot
+                ? `<button onclick="openEditSpotModal('${item.id}')" class="inline-flex items-center justify-center text-[11px] text-[#6B828E] hover:text-[#4A4E54] bg-[#FAF8F5] border border-[#DCD6CD] hover:border-[#6B828E] px-2 py-1 rounded-lg transition flex-shrink-0" title="編輯此提議">
+                    <i class="fa-regular fa-pen-to-square"></i>
+                   </button>
+                   <button onclick="deleteCustomSpot('${item.id}')" class="inline-flex items-center justify-center text-[11px] text-[#C8C2BA] hover:text-[#9E5B56] bg-[#FAF8F5] border border-[#DCD6CD] hover:border-[#9E5B56] px-2 py-1 rounded-lg transition flex-shrink-0" title="刪除此提議">
+                    <i class="fa-regular fa-trash-can"></i>
+                   </button>`
+                : '';
+            const vibeTag = item.tag
+                ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#F7F1E5] text-[#8A6D3B] border border-[#E6D9C2]">${item.tag}</span>`
+                : '';
+
+            return `
+                <div class="card-transition storybook-card border-2 ${borderCls} p-4">
+                    <div class="flex items-start gap-3">
+                        <div class="flex-shrink-0 flex flex-col items-center gap-0.5 mt-0.5">
+                            <div class="w-9 h-9 rounded-2xl ${numBg} text-lg flex items-center justify-center shadow-sm">
+                                ${emoji}
+                            </div>
+                            <span class="text-[10px] font-bold ${isBackup ? 'text-[#8A735A]' : 'text-[#6B828E]'}">${badgeNum}</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-xs font-mono font-semibold text-[#6B828E] bg-[#EEF2F4] px-2 py-0.5 rounded-md">
+                                        <i class="fa-regular fa-clock mr-1"></i>${item.time}
+                                    </span>
+                                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-md border ${badge.cls}">
+                                        <i class="fa-solid ${badge.icon} mr-1"></i>${badge.text}
+                                    </span>
+                                    ${vibeTag}
+                                    ${item.duration && item.duration !== '-' ? `<span class="text-[11px] text-[#8C8881]">停留 ${item.duration}</span>` : ''}
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    ${checkBtn}
+                                    ${navBtn}
+                                    ${promoteBtn}
+                                    ${customBtns}
+                                </div>
+                            </div>
+                            <h3 class="font-bold text-[#4A4E54] text-base leading-snug ${isChecked ? 'line-through decoration-[#8A9A86]/60' : ''}">${item.name}</h3>
+                            ${item.note ? `<p class="text-xs text-[#70747A] mt-1 leading-relaxed">${item.note}</p>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDayDiscussion(day) {
+            const titleEl = document.getElementById('dayDiscussionTitle');
+            const countEl = document.getElementById('dayCommentCount');
+            const listEl = document.getElementById('dayCommentList');
+            const comments = (state.dayComments && Array.isArray(state.dayComments[day.id])) ? state.dayComments[day.id] : [];
+
+            titleEl.textContent = `${day.label} 總結討論`;
+            countEl.textContent = `${comments.length} 則`;
+
+            if (comments.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-4 text-xs text-[#A39B91] bg-[#FAF8F5] rounded-xl border border-dashed border-[#DCD6CD]">還沒有人留言，來寫下對這天行程的想法吧！</div>`;
+                return;
+            }
+
+            listEl.innerHTML = comments.map((c, idx) => `
+                <div class="flex items-start justify-between gap-2 bg-[#F5F2EC] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#4A4E54]">
+                    <div class="flex-1 min-w-0">
+                        <span class="font-bold text-[#6B828E] mr-1.5">${c.user}：</span>
+                        <span class="leading-relaxed">${c.text}</span>
+                    </div>
+                    <button onclick="deleteDayComment('${day.id}', ${idx})" class="text-[#C8C2BA] hover:text-[#9E5B56] transition p-0.5 flex-shrink-0" title="刪除">
+                        <i class="fa-regular fa-trash-can text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function addDayComment() {
+            const input = document.getElementById('dayCommentInput');
+            const text = input.value.trim();
+            if (!text) return;
+            if (!state.dayComments || typeof state.dayComments !== 'object') state.dayComments = {};
+            if (!Array.isArray(state.dayComments[activeDayId])) state.dayComments[activeDayId] = [];
+            state.dayComments[activeDayId].push({ user: state.currentUser || 'Michaelia', text });
+            input.value = '';
+            saveState();
+            const day = baseItinerary.find(d => d.id === activeDayId);
+            if (day) renderDayDiscussion(day);
+        }
+
+        function deleteDayComment(dayId, idx) {
+            if (!state.dayComments || !Array.isArray(state.dayComments[dayId])) return;
+            state.dayComments[dayId].splice(idx, 1);
+            saveState();
+            const day = baseItinerary.find(d => d.id === dayId);
+            if (day) renderDayDiscussion(day);
+            showToast('已刪除該則討論留言');
+        }
+
+        function renderDayTabs() {
+            const container = document.getElementById('dayTabs');
+            container.innerHTML = baseItinerary.map(day => {
+                const isActive = day.id === activeDayId;
+                return `
+                    <button onclick="switchDay('${day.id}')"
+                        class="flex-shrink-0 px-4 py-2 rounded-xl text-left transition ${isActive ? 'bg-[#6B828E] text-white shadow-sm' : 'bg-transparent text-[#666A70] hover:bg-[#EAE5DC]'}">
+                        <div class="text-[11px] font-medium ${isActive ? 'text-white/80' : 'text-[#8C8881]'}">${day.date}</div>
+                        <div class="text-sm font-bold">${day.label}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function switchDay(dayId) {
+            activeDayId = dayId;
+            renderDayTabs();
+            renderItinerary();
+        }
+
+        function setFilter(filter) {
+            activeFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-full font-medium transition bg-[#6B828E] text-white';
+                } else {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-full font-medium transition bg-white border border-[#DCD6CD] text-[#666A70] hover:bg-[#FAF8F5]';
+                }
+            });
+            renderItinerary();
+        }
+
+        function renderItinerary() {
+            const day = baseItinerary.find(d => d.id === activeDayId);
+            if (!day) return;
+
+            document.getElementById('dayTitle').textContent = `${day.label}｜${day.title}`;
+            document.getElementById('daySubtitle').textContent = day.subtitle;
+
+            const items = getDayItems(day);
+            const filteredItems = activeFilter === 'all'
+                ? items
+                : items.filter(i => i.type === activeFilter);
+
+            const listEl = document.getElementById('itineraryList');
+            if (filteredItems.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-6 text-xs text-[#A39B91] bg-white rounded-2xl border border-dashed border-[#DCD6CD]">此分類目前沒有行程</div>`;
+            } else {
+                listEl.innerHTML = filteredItems.map((item, idx) => renderCard(item, idx, false)).join('');
+            }
+
+            const backups = getDayBackups(day);
+            const backupSection = document.getElementById('backupSection');
+            const backupList = document.getElementById('backupList');
+            if (backups.length > 0) {
+                backupSection.classList.remove('hidden');
+                backupList.innerHTML = backups.map((b, idx) => renderCard(b, idx, true)).join('');
+            } else {
+                backupSection.classList.add('hidden');
+                backupList.innerHTML = '';
+            }
+
+            renderDayDiscussion(day);
+
+            if (mapMode === 'illustrated') {
+                renderCuteMap(day);
+            } else if (mapMode === 'marathon') {
+                renderMarathonMap();
+            } else {
+                initOrUpdateMap(day);
+            }
+        }
+
+        // 新增 / 編輯 / 刪除提議景點 (addSpotModal)
+        function openAddSpotModal() {
+            editingSpotId = null;
+            document.getElementById('addSpotModalTitle').innerHTML = `<i class="fa-solid fa-plus-circle text-[#6B828E]"></i>提議新增景點 / 美食`;
+            document.getElementById('addSpotSubmitBtn').innerHTML = `<i class="fa-solid fa-plus mr-1"></i>加入行程`;
+            document.getElementById('newSpotName').value = '';
+            document.getElementById('newSpotTime').value = '';
+            document.getElementById('newSpotType').value = 'spot';
+            document.getElementById('newSpotNote').value = '';
+            const m = document.getElementById('addSpotModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function openEditSpotModal(spotId) {
+            if (!state.customSpots || !Array.isArray(state.customSpots[activeDayId])) return;
+            const target = state.customSpots[activeDayId].find(s => s.id === spotId);
+            if (!target) return;
+
+            editingSpotId = spotId;
+            document.getElementById('addSpotModalTitle').innerHTML = `<i class="fa-regular fa-pen-to-square text-[#6B828E]"></i>編輯提議景點 / 美食`;
+            document.getElementById('addSpotSubmitBtn').innerHTML = `<i class="fa-solid fa-check mr-1"></i>儲存修改`;
+
+            document.getElementById('newSpotName').value = target.name || '';
+            document.getElementById('newSpotTime').value = target.time === '彈性' ? '' : (target.time || '');
+            document.getElementById('newSpotType').value = target.type || 'spot';
+            const cleanNote = (target.note || '').replace(/\s*\(由 .*? 提議\)$/, '');
+            document.getElementById('newSpotNote').value = cleanNote;
+
+            const m = document.getElementById('addSpotModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeAddSpotModal() {
+            editingSpotId = null;
+            const m = document.getElementById('addSpotModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function submitNewSpot() {
+            const name = document.getElementById('newSpotName').value.trim();
+            if (!name) return showToast('請先輸入景點或餐廳名稱');
+            const time = document.getElementById('newSpotTime').value.trim() || '彈性';
+            const type = document.getElementById('newSpotType').value;
+            const note = document.getElementById('newSpotNote').value.trim();
+
+            if (!state.customSpots || typeof state.customSpots !== 'object') state.customSpots = {};
+            if (!Array.isArray(state.customSpots[activeDayId])) state.customSpots[activeDayId] = [];
+
+            if (editingSpotId) {
+                const idx = state.customSpots[activeDayId].findIndex(s => s.id === editingSpotId);
+                if (idx !== -1) {
+                    state.customSpots[activeDayId][idx] = {
+                        ...state.customSpots[activeDayId][idx],
+                        time,
+                        name,
+                        type,
+                        note: `${note ? note + ' ' : ''}(由 ${state.currentUser} 提議)`
+                    };
+                    showToast(`已更新「${name}」`);
+                }
+            } else {
+                state.customSpots[activeDayId].push({
+                    id: 'custom-' + Date.now(),
+                    time,
+                    duration: '-',
+                    name,
+                    type,
+                    note: `${note ? note + ' ' : ''}(由 ${state.currentUser} 提議)`
+                });
+                showToast(`已加入提議「${name}」`);
+            }
+
+            saveState();
+            closeAddSpotModal();
+            renderItinerary();
+        }
+
+        function deleteCustomSpot(spotId) {
+            if (!state.customSpots || !Array.isArray(state.customSpots[activeDayId])) return;
+            state.customSpots[activeDayId] = state.customSpots[activeDayId].filter(s => s.id !== spotId);
+            saveState();
+            renderItinerary();
+            showToast('已刪除該提議行程');
+        }
+
+        // 強化版匯出討論摘要 (openSummaryModal)
+        function openSummaryModal() {
+            let lines = ['【金門20屆馬拉松｜旅伴討論摘要】', ''];
+            baseItinerary.forEach(day => {
+                lines.push(`■ ${day.label} ${day.date} ${day.title}`);
+                const promoted = (state.promotedBackups && Array.isArray(state.promotedBackups[day.id])) ? state.promotedBackups[day.id] : [];
+                const custom = (state.customSpots && Array.isArray(state.customSpots[day.id])) ? state.customSpots[day.id] : [];
+                const dc = (state.dayComments && Array.isArray(state.dayComments[day.id])) ? state.dayComments[day.id] : [];
+
+                if (promoted.length > 0) {
+                    lines.push('  〔從備案加入行程〕');
+                    promoted.forEach(p => lines.push(`    └ ${p.name}（${p.time || '彈性加入'}）`));
+                }
+                if (custom.length > 0) {
+                    lines.push('  〔旅伴提議新增〕');
+                    custom.forEach(c => lines.push(`    └ ${c.name}（${c.time || '彈性'}）${c.note ? ' - ' + c.note : ''}`));
+                }
+                if (dc.length > 0) {
+                    lines.push('  〔當日總結討論〕');
+                    dc.forEach(cm => lines.push(`    └ ${cm.user}: ${cm.text}`));
+                }
+                if (promoted.length === 0 && custom.length === 0 && dc.length === 0) {
+                    lines.push('  （尚無提議或討論留言）');
+                }
+                lines.push('');
+            });
+            document.getElementById('summaryTextarea').value = lines.join('\n');
+            document.getElementById('summaryModal').classList.remove('hidden');
+            document.getElementById('summaryModal').classList.add('flex');
+        }
+        function closeSummaryModal() {
+            document.getElementById('summaryModal').classList.add('hidden');
+            document.getElementById('summaryModal').classList.remove('flex');
+        }
+        function copySummary() {
+            const ta = document.getElementById('summaryTextarea');
+            ta.select();
+            document.execCommand('copy');
+            showToast('已複製討論摘要！可以直接貼到 LINE 群組囉。');
+        }
+
+        // 出發倒數計時器
+        function startCountdown() {
+            const targetTime = new Date('2027-01-16T12:00:00+08:00').getTime();
+            function update() {
+                const now = Date.now();
+                const diff = targetTime - now;
+                if (diff <= 0) {
+                    document.getElementById('cdDays').textContent = '00';
+                    document.getElementById('cdHours').textContent = '00';
+                    document.getElementById('cdMinutes').textContent = '00';
+                    document.getElementById('cdSeconds').textContent = '00';
+                    return;
+                }
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+                const minutes = Math.floor((diff / (1000 * 60)) % 60);
+                const seconds = Math.floor((diff / 1000) % 60);
+
+                document.getElementById('cdDays').textContent = String(days).padStart(2, '0');
+                document.getElementById('cdHours').textContent = String(hours).padStart(2, '0');
+                document.getElementById('cdMinutes').textContent = String(minutes).padStart(2, '0');
+                document.getElementById('cdSeconds').textContent = String(seconds).padStart(2, '0');
+            }
+            update();
+            setInterval(update, 1000);
+        }
+
+        // 啟動應用程式
+        loadState();
+        updateStats();
+        renderDayTabs();
+        renderItinerary();
+        startCountdown();
+        pullFromCloud(false);
+    </script>
+</body>
+</html>
