@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>金門20屆馬拉松｜旅伴互動行程表</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome 6.5.1 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Leaflet 1.9.4 CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Tone.js 14.8.49 (內建八音盒背景音樂合成播放) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Huninn & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Huninn', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        kinmen: {
+                            brick: '#9E7B78',
+                            gold: '#C9B39B',
+                            ocean: '#6B828E',
+                            sage: '#8A9A86',
+                            sand: '#F2EFE9',
+                            dark: '#4A4E54'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #C8C2BA; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #A39B91; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .card-transition { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .custom-marker {
+            background-color: #6B828E;
+            color: white;
+            font-weight: 700;
+            font-size: 12px;
+            border-radius: 9999px;
+            border: 2px solid #F2EFE9;
+            box-shadow: 0 2px 6px rgba(74, 78, 84, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .backup-marker {
+            background-color: #C9B39B;
+            color: #4A4E54;
+            font-weight: 700;
+            font-size: 11px;
+            border-radius: 9999px;
+            border: 2px solid #F2EFE9;
+            box-shadow: 0 2px 6px rgba(74, 78, 84, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .leaflet-popup-content-wrapper { border-radius: 12px; font-family: 'Huninn', 'Inter', sans-serif; }
+        .timer-digit {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.08);
+            backdrop-filter: blur(4px);
+        }
+        @keyframes walkerBounce {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .walker-bob {
+            animation: walkerBounce 0.65s ease-in-out infinite;
+        }
+        body.storybook-bg {
+            background-color: #F4F0E8;
+            background-image: radial-gradient(#D9D1C5 0.9px, transparent 0.9px);
+            background-size: 18px 18px;
+        }
+        .storybook-card {
+            border-radius: 1.25rem;
+            box-shadow: 0 3px 0 #E4DDD2;
+        }
+        .storybook-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 5px 0 #DCD3C6;
+        }
+    </style>
+</head>
+<body class="storybook-bg text-[#4A4E54] min-h-screen flex flex-col font-sans">
+
+    <!-- 頂部 Header -->
+    <header class="bg-gradient-to-br from-[#6A7E87] via-[#7A8F99] to-[#8C9FA8] text-white shadow-sm border-b-4 border-[#DCD3C6]/60">
+        <div class="max-w-4xl mx-auto px-4 py-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <!-- 手繪金門特色插畫徽章 -->
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 rounded-2xl bg-white/15 border border-white/25 p-1.5 flex items-center justify-center shadow-inner">
+                        <svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="20" cy="20" r="8" fill="#DFD3C3"/>
+                            <g transform="translate(52, 18) rotate(-12)">
+                                <path d="M-10,0 Q0,-3 10,0 Q0,3 -10,0 Z" fill="#FFFFFF"/>
+                                <path d="M-2,-1 L-6,-6 L-3,-6 L3,-1 Z" fill="#DFD3C3"/>
+                                <path d="M-2,1 L-6,6 L-3,6 L3,1 Z" fill="#DFD3C3"/>
+                            </g>
+                            <path d="M12,50 Q26,44 40,34 Q54,44 68,50 L62,56 Q40,46 18,56 Z" fill="#C89D9C" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+                            <path d="M22,55 L58,55 L58,68 L22,68 Z" fill="#F2EFE9"/>
+                            <rect x="36" y="60" width="8" height="8" rx="1.5" fill="#6B828E"/>
+                            <circle cx="63" cy="60" r="6" fill="#C9B39B"/>
+                            <circle cx="61" cy="59" r="1" fill="#4A4E54"/>
+                            <circle cx="65" cy="59" r="1" fill="#4A4E54"/>
+                            <path d="M8,71 Q20,66 32,71 T56,71 T74,71" fill="none" stroke="#DCE7EC" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 text-xs text-white/85 mb-1">
+                            <span><i class="fa-solid fa-person-running mr-1"></i>2027/01/16 (六) - 01/19 (二)</span>
+                            <span class="bg-white/20 px-2 py-0.5 rounded-full font-medium">4天3夜</span>
+                        </div>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">金門20屆馬拉松・旅伴討論板</h1>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="pullFromCloud(true)" class="inline-flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-medium text-xs sm:text-sm px-3 py-2 rounded-xl transition active:scale-95" title="雲端同步狀態">
+                        <span id="cloudDot" class="w-2 h-2 rounded-full bg-emerald-300 inline-block"></span>
+                        <span id="cloudStatusText">雲端同步</span>
+                    </button>
+                    <button onclick="openMusicModal()" class="inline-flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-medium text-xs sm:text-sm px-3 py-2 rounded-xl transition active:scale-95" title="金門懷舊老歌推薦">
+                        <i class="fa-solid fa-music text-[#DFD3C3]"></i>
+                        <span>背景老歌</span>
+                    </button>
+                    <button onclick="openTop10Modal()" class="inline-flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-medium text-xs sm:text-sm px-3 py-2 rounded-xl transition active:scale-95" title="2025-2026 金門必吃必去十大清單">
+                        <i class="fa-solid fa-trophy text-[#DFD3C3]"></i>
+                        <span>必吃必去</span>
+                    </button>
+                    <button onclick="openSplitModal()" class="inline-flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-medium text-xs sm:text-sm px-3 py-2 rounded-xl transition active:scale-95" title="公費分帳小計算機">
+                        <i class="fa-solid fa-calculator"></i>
+                        <span>分帳</span>
+                    </button>
+                    <button onclick="toggleChecklistModal()" class="inline-flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-medium text-xs sm:text-sm px-3 py-2 rounded-xl transition active:scale-95" title="行前備忘錄與馬拉松打包清單">
+                        <i class="fa-solid fa-list-check"></i>
+                        <span>行前備忘錄</span>
+                    </button>
+                    <button onclick="openSummaryModal()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-[#DFD3C3] hover:bg-[#EAE1D5] text-[#4A4E54] font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-sm transition active:scale-95">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                        <span>匯出討論</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 出發倒數計時器 -->
+            <div class="mt-4 bg-[#3F4B52]/40 border border-white/15 rounded-2xl p-3 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-sm">
+                    <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center text-[#DFD3C3] shadow-inner">
+                        <i class="fa-solid fa-stopwatch text-base"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="relative flex h-2 w-2">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#DFB6B2] opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2 w-2 bg-[#C89D9C]"></span>
+                            </span>
+                            <span class="font-bold tracking-wide text-white text-xs sm:text-sm">距離金門出發倒數</span>
+                        </div>
+                        <p class="text-[11px] text-white/75 mt-0.5 font-mono">TARGET: 2027/01/16 12:00</p>
+                    </div>
+                </div>
+                <div id="countdownTimer" class="flex items-center gap-1.5 sm:gap-2 font-mono">
+                    <div class="timer-digit rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 min-w-[52px] sm:min-w-[60px] text-center">
+                        <div id="cdDays" class="text-lg sm:text-2xl font-bold leading-none text-white">--</div>
+                        <div class="text-[10px] text-[#DFD3C3] mt-1 tracking-wider">DAYS</div>
+                    </div>
+                    <span class="text-white/60 font-bold text-lg pb-3">:</span>
+                    <div class="timer-digit rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 min-w-[46px] sm:min-w-[54px] text-center">
+                        <div id="cdHours" class="text-lg sm:text-2xl font-bold leading-none text-white">--</div>
+                        <div class="text-[10px] text-[#DFD3C3] mt-1 tracking-wider">HRS</div>
+                    </div>
+                    <span class="text-white/60 font-bold text-lg pb-3">:</span>
+                    <div class="timer-digit rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 min-w-[46px] sm:min-w-[54px] text-center">
+                        <div id="cdMinutes" class="text-lg sm:text-2xl font-bold leading-none text-white">--</div>
+                        <div class="text-[10px] text-[#DFD3C3] mt-1 tracking-wider">MIN</div>
+                    </div>
+                    <span class="text-white/60 font-bold text-lg pb-3">:</span>
+                    <div class="timer-digit rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 min-w-[46px] sm:min-w-[54px] text-center">
+                        <div id="cdSeconds" class="text-lg sm:text-2xl font-bold leading-none text-[#F2D2CE]">--</div>
+                        <div class="text-[10px] text-[#DFD3C3] mt-1 tracking-wider">SEC</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 旅伴名稱切換列 -->
+            <div class="mt-3 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                <div class="flex items-center gap-2">
+                    <span class="text-white/80"><i class="fa-solid fa-user-pen mr-1"></i>目前發言身份：</span>
+                    <select id="currentUserSelect" onchange="saveCurrentUser(this.value)"
+                           class="bg-white/20 text-white border border-white/30 rounded-lg px-2.5 py-1 focus:outline-none focus:bg-white focus:text-[#4A4E54] transition font-medium cursor-pointer">
+                        <option value="Michaelia" class="text-[#4A4E54]">Michaelia</option>
+                        <option value="Gloria" class="text-[#4A4E54]">Gloria</option>
+                        <option value="Ada" class="text-[#4A4E54]">Ada</option>
+                    </select>
+                </div>
+                <div class="text-white/85 flex items-center gap-3 text-xs">
+                    <span><i class="fa-solid fa-comment-dots text-[#DFD3C3] mr-1"></i>總結討論: <strong id="totalCommentsCount">0</strong></span>
+                    <span><i class="fa-solid fa-coins text-[#DFD3C3] mr-1"></i>公費紀錄: <strong id="totalExpenseCount">0</strong></span>
+                </div>
+            </div>
+
+            <!-- 金門 1 月天氣提醒 & 一鍵複製集合資訊 -->
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/90 bg-white/10 rounded-xl px-3 py-2 border border-white/15">
+                <div class="flex items-center gap-1.5">
+                    <i class="fa-solid fa-wind text-[#DFD3C3]"></i>
+                    <span>1月金門均溫 <strong>10～16°C</strong>｜海風大建議洋蔥式防風穿搭｜日落約 <strong>17:25</strong></span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button onclick="copyQuickInfo('ED8DFM', '訂位代號 ED8DFM')" class="inline-flex items-center gap-1 bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded-lg transition active:scale-95">
+                        <i class="fa-regular fa-copy text-[10px]"></i><span>複製訂位代號 ED8DFM</span>
+                    </button>
+                    <button onclick="copyQuickInfo('金門原宿-星羽居民宿', '民宿名稱')" class="inline-flex items-center gap-1 bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded-lg transition active:scale-95">
+                        <i class="fa-regular fa-copy text-[10px]"></i><span>複製民宿名稱</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 日期切換 Tabs -->
+    <div class="bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#DCD6CD] sticky top-0 z-20 shadow-sm">
+        <div class="max-w-4xl mx-auto px-2 sm:px-4">
+            <div id="dayTabs" class="flex overflow-x-auto no-scrollbar gap-1.5 py-2.5"></div>
+        </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="max-w-4xl w-full mx-auto px-4 py-6 flex-1">
+        <!-- 當日標題與篩選 -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+            <div>
+                <h2 id="dayTitle" class="text-lg sm:text-xl font-bold text-[#4A4E54]"></h2>
+                <p id="daySubtitle" class="text-xs sm:text-sm text-[#7A7D82] mt-0.5"></p>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+                <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-3 py-1.5 rounded-full font-medium transition bg-[#6B828E] text-white">全部</button>
+                <button onclick="setFilter('food')" data-filter="food" class="filter-btn px-3 py-1.5 rounded-full font-medium transition bg-white border border-[#DCD6CD] text-[#666A70] hover:bg-[#FAF8F5]">美食</button>
+                <button onclick="setFilter('spot')" data-filter="spot" class="filter-btn px-3 py-1.5 rounded-full font-medium transition bg-white border border-[#DCD6CD] text-[#666A70] hover:bg-[#FAF8F5]">景點</button>
+                <button onclick="setFilter('important')" data-filter="important" class="filter-btn px-3 py-1.5 rounded-full font-medium transition bg-white border border-[#DCD6CD] text-[#666A70] hover:bg-[#FAF8F5]">重要/住宿</button>
+            </div>
+        </div>
+
+        <!-- 當日地圖區 -->
+        <div class="bg-white rounded-3xl border-2 border-[#E2DAD0] shadow-[0_4px_0_#E2DAD0] overflow-hidden mb-6">
+            <div class="px-4 py-2.5 bg-[#FAF8F5] border-b border-[#EAE5DC] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-[#4A4E54] flex items-center gap-1.5">
+                    <i class="fa-solid fa-palette text-[#9E7B78]"></i>
+                    當日路線地圖
+                </span>
+                <div class="flex items-center gap-2">
+                    <button id="toggleWalkBtn" onclick="toggleWalkAnimation()" class="inline-flex items-center gap-1 bg-[#EFE3DC] hover:bg-[#E5D3C8] text-[#8C624C] font-medium px-2.5 py-1 rounded-full transition">
+                        <i class="fa-solid fa-pause text-[10px]"></i><span>暫停動畫</span>
+                    </button>
+                    <div class="inline-flex bg-[#EAE5DC] p-0.5 rounded-full">
+                        <button id="btnMapIllustrated" onclick="switchMapMode('illustrated')" class="px-2.5 py-1 rounded-full font-semibold bg-[#6B828E] text-white transition">手繪可愛</button>
+                        <button id="btnMapMarathon" onclick="switchMapMode('marathon')" class="px-2.5 py-1 rounded-full font-medium text-[#666A70] transition">半馬路線</button>
+                        <button id="btnMapReal" onclick="switchMapMode('real')" class="px-2.5 py-1 rounded-full font-medium text-[#666A70] transition">真實地圖</button>
+                    </div>
+                </div>
+            </div>
+            <!-- 手繪插畫可愛版 SVG 地圖 -->
+            <div id="illustratedMapWrap" class="relative w-full h-72 sm:h-80 bg-[#DCE7EC] overflow-hidden">
+                <svg id="cuteMapSvg" viewBox="0 0 800 420" class="w-full h-full select-none" xmlns="http://www.w3.org/2000/svg"></svg>
+                <div class="absolute bottom-2.5 left-3 flex items-center gap-2 bg-white/85 backdrop-blur-sm border border-[#DCD6CD] px-2.5 py-1 rounded-full text-[11px] font-medium text-[#4A4E54] shadow-sm">
+                    <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#C87A7A] text-white text-[8px] flex items-center justify-center">M</span>Michaelia</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#5B8296] text-white text-[8px] flex items-center justify-center">G</span>Gloria</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#6E9472] text-white text-[8px] flex items-center justify-center">A</span>Ada</span>
+                    <span id="walkerLegendText" class="text-[#8C8881] ml-1">三人散步中</span>
+                </div>
+                <div id="cuteMapStatus" class="absolute top-2.5 left-3 bg-white/85 backdrop-blur-sm border border-[#DCD6CD] px-2.5 py-1 rounded-full text-[11px] font-medium text-[#5B6D75] shadow-sm"></div>
+            </div>
+            <!-- 國土測繪中心真實地圖 -->
+            <div id="dayMap" class="w-full h-64 sm:h-80 z-10 hidden"></div>
+        </div>
+
+        <!-- 當日行程列表 -->
+        <div id="itineraryList" class="space-y-3"></div>
+
+        <!-- 提議新增行程點按鈕 -->
+        <div class="mt-5">
+            <button onclick="openAddSpotModal()" class="w-full py-3 rounded-2xl border-2 border-dashed border-[#C8C2BA] text-[#6B828E] hover:bg-white hover:border-[#6B828E] font-medium text-sm transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-plus-circle"></i>
+                <span>這天還想加哪裡？提議新增景點 / 美食</span>
+            </button>
+        </div>
+
+        <!-- 當日順路備案參考 -->
+        <section id="backupSection" class="mt-8 hidden">
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+                <span class="w-6 h-6 rounded-full bg-[#C9B39B] text-[#4A4E54] text-xs font-bold flex items-center justify-center">備</span>
+                <h3 class="font-bold text-[#4A4E54] text-base">當日順路備案參考</h3>
+                <span class="text-xs text-[#8C8881]">（點擊右側按鈕可直接加入這天正式行程與地圖）</span>
+            </div>
+            <div id="backupList" class="space-y-3"></div>
+        </section>
+
+        <!-- 當日總結討論區 -->
+        <section id="dayDiscussionSection" class="mt-8 bg-white rounded-3xl border-2 border-[#E2DAD0] p-5 shadow-[0_4px_0_#E2DAD0]">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-full bg-[#EEF2F4] text-[#6B828E] flex items-center justify-center">
+                        <i class="fa-regular fa-comment-dots"></i>
+                    </div>
+                    <div>
+                        <h3 id="dayDiscussionTitle" class="font-bold text-[#4A4E54] text-base">Day 1 總結討論</h3>
+                        <p class="text-[11px] text-[#8C8881]">大家對這天行程的想法、想刪減或替換的地方都寫在這邊喔！</p>
+                    </div>
+                </div>
+                <span id="dayCommentCount" class="text-xs font-mono text-[#6B828E] bg-[#EEF2F4] px-2.5 py-1 rounded-full">0 則</span>
+            </div>
+
+            <div id="dayCommentList" class="space-y-2 mb-4"></div>
+
+            <div class="flex gap-2">
+                <input id="dayCommentInput" type="text" placeholder="輸入對這天行程的意見或總結..."
+                    onkeydown="if(event.key==='Enter') addDayComment()"
+                    class="flex-1 text-xs sm:text-sm bg-[#FAF8F5] border border-[#DCD6CD] rounded-xl px-3.5 py-2.5 focus:outline-none focus:bg-white focus:border-[#6B828E] transition">
+                <button onclick="addDayComment()" class="text-xs sm:text-sm font-semibold bg-[#6B828E] hover:bg-[#5B6D75] text-white px-5 py-2.5 rounded-xl transition flex-shrink-0 active:scale-95">
+                    送出
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast 提示訊息 -->
+    <div id="toastBox" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#4A4E54] text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg z-[60] hidden transition-opacity duration-200"></div>
+
+    <!-- Modal: 金門懷舊老歌背景音樂 -->
+    <div id="musicModal" class="fixed inset-0 bg-[#3B3F45]/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FAF8F5] rounded-2xl max-w-md w-full shadow-xl overflow-hidden border border-[#DCD6CD]">
+            <div class="px-5 py-4 border-b border-[#E6E1D8] flex items-center justify-between bg-white">
+                <h3 class="font-bold text-[#4A4E54] flex items-center gap-2">
+                    <i class="fa-solid fa-compact-disc text-[#9E7B78]" id="musicDiscIcon"></i>金門懷舊八音盒・背景音樂
+                </h3>
+                <button onclick="closeMusicModal()" class="text-[#8C8881] hover:text-[#4A4E54]"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-xs text-[#4A4E54]">
+                <p class="text-[#70747A] leading-relaxed">
+                    直接在網頁裡按播放就能當背景音樂聽！特別合成<strong>復古溫柔八音盒版</strong>，不用跳轉到 YouTube：
+                </p>
+                <div class="bg-[#EEF2F4] border border-[#CBD4DA] rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="text-[10px] text-[#6B828E] font-medium">目前曲目</div>
+                        <div id="nowPlayingTitle" class="font-bold text-[#4A4E54] text-sm truncate">甜蜜蜜（八音盒版）</div>
+                    </div>
+                    <button id="musicPlayBtn" onclick="toggleBuiltInMusic()" class="inline-flex items-center gap-1.5 bg-[#6B828E] hover:bg-[#5B6D75] text-white font-semibold text-xs px-4 py-2 rounded-xl transition flex-shrink-0 active:scale-95">
+                        <i class="fa-solid fa-play"></i><span>播放</span>
+                    </button>
+                </div>
+                <div class="space-y-2">
+                    <button onclick="selectTrack('sweet')" class="w-full text-left flex items-center justify-between bg-white border border-[#DCD6CD] hover:border-[#6B828E] rounded-xl px-3.5 py-2.5 transition">
+                        <div>
+                            <div class="font-bold text-[#4A4E54]">1. 甜蜜蜜（八音盒版）</div>
+                            <div class="text-[11px] text-[#8C8881]">北山播音牆最經典的溫柔旋律</div>
+                        </div>
+                        <i class="fa-solid fa-play text-[#6B828E]"></i>
+                    </button>
+                    <button onclick="selectTrack('moon')" class="w-full text-left flex items-center justify-between bg-white border border-[#DCD6CD] hover:border-[#6B828E] rounded-xl px-3.5 py-2.5 transition">
+                        <div>
+                            <div class="font-bold text-[#4A4E54]">2. 月亮代表我的心（八音盒版）</div>
+                            <div class="text-[11px] text-[#8C8881]">戰地歲月裡最療癒人心的經典情歌</div>
+                        </div>
+                        <i class="fa-solid fa-play text-[#6B828E]"></i>
+                    </button>
+                    <button onclick="selectTrack('town')" class="w-full text-left flex items-center justify-between bg-white border border-[#DCD6CD] hover:border-[#6B828E] rounded-xl px-3.5 py-2.5 transition">
+                        <div>
+                            <div class="font-bold text-[#4A4E54]">3. 小城故事（八音盒版）</div>
+                            <div class="text-[11px] text-[#8C8881]">超適合邊逛金城老街、水頭古厝邊聽</div>
+                        </div>
+                        <i class="fa-solid fa-play text-[#6B828E]"></i>
+                    </button>
+                </div>
+                <div class="pt-2 border-t border-[#E6E1D8] flex items-center justify-between text-[11px] text-[#8C8881]">
+                    <span>想聽鄧麗君原唱版本？</span>
+                    <a href="https://www.youtube.com/results?search_query=鄧麗君+甜蜜蜜" target="_blank" class="text-[#9E7B78] hover:underline font-medium">
+                        前往 YouTube <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: 2025-2026 金門十大必吃・必去對照表 -->
+    <div id="top10Modal" class="fixed inset-0 bg-[#3B3F45]/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FAF8F5] rounded-2xl max-w-lg w-full shadow-xl overflow-hidden border border-[#DCD6CD] max-h-[90vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-[#E6E1D8] flex items-center justify-between bg-white">
+                <h3 class="font-bold text-[#4A4E54] flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-[#C9B39B]"></i>2025–2026 金門必吃必去圖鑑
+                </h3>
+                <button onclick="closeTop10Modal()" class="text-[#8C8881] hover:text-[#4A4E54]"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-4 space-y-3 overflow-y-auto text-xs">
+                <!-- 攻略進度條 -->
+                <div class="bg-white border border-[#DCD6CD] rounded-2xl p-3">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span id="top10SummaryTitle" class="font-bold text-[#4A4E54]">十大必吃攻略進度</span>
+                        <span id="top10SummaryCounts" class="font-mono text-[11px] text-[#6B828E]">正式 0｜備案 0｜未排 0</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-[#EAE5DC] rounded-full overflow-hidden flex">
+                        <div id="top10BarScheduled" class="bg-[#8A9A86] h-full transition-all duration-300" style="width:0%"></div>
+                        <div id="top10BarBackup" class="bg-[#C9B39B] h-full transition-all duration-300" style="width:0%"></div>
+                    </div>
+                </div>
+                <!-- 雙分頁切換 -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="top10TabFood" onclick="setTop10Tab('food')" class="py-2 rounded-xl font-bold transition bg-[#6B828E] text-white">
+                        <i class="fa-solid fa-utensils mr-1"></i>十大必吃
+                    </button>
+                    <button id="top10TabSpot" onclick="setTop10Tab('spot')" class="py-2 rounded-xl font-bold transition bg-white border border-[#DCD6CD] text-[#666A70]">
+                        <i class="fa-solid fa-camera mr-1"></i>十大必去
+                    </button>
+                </div>
+                <!-- 狀態篩選 -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button onclick="setTop10Filter('all')" data-t10filter="all" class="t10-filter-btn px-2.5 py-1 rounded-full font-semibold bg-[#4A4E54] text-white">全部</button>
+                    <button onclick="setTop10Filter('scheduled')" data-t10filter="scheduled" class="t10-filter-btn px-2.5 py-1 rounded-full font-medium bg-white border border-[#DCD6CD] text-[#5B6F57]">✅ 已排</button>
+                    <button onclick="setTop10Filter('backup')" data-t10filter="backup" class="t10-filter-btn px-2.5 py-1 rounded-full font-medium bg-white border border-[#DCD6CD] text-[#8C624C]">🟡 備案</button>
+                    <button onclick="setTop10Filter('missing')" data-t10filter="missing" class="t10-filter-btn px-2.5 py-1 rounded-full font-medium bg-white border border-[#DCD6CD] text-[#7A7D82]">❌ 未排</button>
+                </div>
+                <!-- 清單容器 -->
+                <div id="top10List" class="space-y-2"></div>
+            </div>
+            <div class="px-5 py-3 border-t border-[#E6E1D8] bg-white flex justify-between items-center text-[11px] text-[#8C8881]">
+                <span>※ 自動比對行程表、已加入備案與旅伴提議</span>
+                <button onclick="closeTop10Modal()" class="px-4 py-1.5 text-xs font-semibold bg-[#6B828E] hover:bg-[#5B6D75] text-white rounded-xl transition">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: 新增 / 編輯提議景點 / 美食視窗 -->
+    <div id="addSpotModal" class="fixed inset-0 bg-[#3B3F45]/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FAF8F5] rounded-2xl max-w-md w-full shadow-xl overflow-hidden border border-[#DCD6CD]">
+            <div class="px-5 py-4 border-b border-[#E6E1D8] flex items-center justify-between bg-white">
+                <h3 id="addSpotModalTitle" class="font-bold text-[#4A4E54] flex items-center gap-2">
+                    <i class="fa-solid fa-plus-circle text-[#6B828E]"></i>提議新增景點 / 美食
+                </h3>
+                <button onclick="closeAddSpotModal()" class="text-[#8C8881] hover:text-[#4A4E54]"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-sm text-[#4A4E54]">
+                <div>
+                    <label class="block text-xs font-bold text-[#6B828E] mb-1">名稱 *</label>
+                    <input id="newSpotName" type="text" placeholder="例如：良金牧場牛肉麵" class="w-full text-xs bg-white border border-[#DCD6CD] rounded-xl px-3 py-2 focus:outline-none focus:border-[#6B828E]">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-[#6B828E] mb-1">建議時間</label>
+                        <input id="newSpotTime" type="text" placeholder="例如：15:30" class="w-full text-xs bg-white border border-[#DCD6CD] rounded-xl px-3 py-2 focus:outline-none focus:border-[#6B828E]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#6B828E] mb-1">分類</label>
+                        <select id="newSpotType" class="w-full text-xs bg-white border border-[#DCD6CD] rounded-xl px-3 py-2 focus:outline-none focus:border-[#6B828E] cursor-pointer">
+                            <option value="spot">景點</option>
+                            <option value="food">美食</option>
+                            <option value="important">重要/住宿</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-[#6B828E] mb-1">備註 / 推薦原因</label>
+                    <textarea id="newSpotNote" rows="2" placeholder="想吃什麼或順路說明..." class="w-full text-xs bg-white border border-[#DCD6CD] rounded-xl px-3 py-2 focus:outline-none focus:border-[#6B828E] resize-none"></textarea>
+                </div>
+            </div>
+            <div class="px-5 py-3.5 border-t border-[#E6E1D8] bg-white flex justify-end gap-2">
+                <button onclick="closeAddSpotModal()" class="px-4 py-2 text-xs text-[#666A70] hover:bg-[#EAE5DC] rounded-xl transition">取消</button>
+                <button id="addSpotSubmitBtn" onclick="submitNewSpot()" class="px-4 py-2 text-xs font-semibold bg-[#6B828E] hover:bg-[#5B6D75] text-white rounded-xl transition">
+                    <i class="fa-solid fa-plus mr-1"></i>加入行程
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: 升級版每日公費分帳小計算機 -->
+    <div id="splitModal" class="fixed inset-0 bg-[#3B3F45]/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FAF8F5] rounded-2xl max-w-lg w-full shadow-xl overflow-hidden border border-[#DCD6CD] max-h-[90vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-[#E6E1D8] flex items-center justify-between bg-white">
+                <h3 class="font-bold text-[#4A4E54] flex items-center gap-2">
+                    <i class="fa-solid fa-calculator text-[#6B828E]"></i>每日公費分帳小計算機
+                </h3>
+                <button onclick="closeSplitModal()" class="text-[#8C8881] hover:text-[#4A4E54]"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-4 space-y-3 overflow-y-auto text-xs">
+                <!-- 總結算與最佳轉帳指引 -->
+                <div id="splitSummaryBox" class="bg-[#EEF2F4] border border-[#CBD4DA] rounded-2xl p-3.5 space-y-2 text-xs"></div>
+
+                <!-- 新增 / 編輯花費表單 -->
+                <div class="bg-white border border-[#DCD6CD] rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span id="splitFormTitle" class="font-bold text-[#4A4E54] text-xs"><i class="fa-solid fa-plus-circle text-[#6B828E] mr-1"></i>新增一筆花費</span>
+                        <button id="cancelEditExpBtn" onclick="cancelEditExpense()" class="hidden text-[11px] text-[#9E5B56] hover:underline">取消編輯</button>
+                    </div>
+                    <div class="grid grid-cols-12 gap-2">
+                        <select id="expDay" class="col-span-4 bg-[#FAF8F5] border border-[#DCD6CD] rounded-xl px-2 py-2 focus:outline-none focus:border-[#6B828E] cursor-pointer">
+                            <option value="day1">Day 1 (01/16)</option>
+                            <option value="day2">Day 2 (01/17)</option>
+                            <option value="day3">Day 3 (01/18)</option>
+                            <option value="day4">Day 4 (01/19)</option>
+                            <option value="other">行前 / 其他</option>
+                        </select>
+                        <input id="expTitle" type="text" placeholder="項目（如：晚餐）" class="col-span-8 bg-[#FAF8F5] border border-[#DCD6CD] rounded-xl px-2.5 py-2 focus:outline-none focus:border-[#6B828E]">
+                    </div>
+                    <div class="grid grid-cols-12 gap-2">
+                        <select id="expPayer" class="col-span-5 bg-[#FAF8F5] border border-[#DCD6CD] rounded-xl px-2 py-2 focus:outline-none focus:border-[#6B828E] cursor-pointer">
+                            <option value="Michaelia">付款：Michaelia</option>
+                            <option value="Gloria">付款：Gloria</option>
+                            <option value="Ada">付款：Ada</option>
+                        </select>
+                        <input id="expAmount" type="number" min="1" placeholder="金額 (NT$)" class="col-span-7 bg-[#FAF8F5] border border-[#DCD6CD] rounded-xl px-2.5 py-2 focus:outline-none focus:border-[#6B828E]">
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <span class="text-[11px] font-bold text-[#6B828E]">誰要分攤：</span>
+                        <div class="flex items-center gap-3">
+                            <label class="inline-flex items-center gap-1 cursor-pointer">
+                                <input type="checkbox" class="exp-participant accent-[#6B828E] w-3.5 h-3.5 rounded" value="Michaelia" checked>
+                                <span>Michaelia</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1 cursor-pointer">
+                                <input type="checkbox" class="exp-participant accent-[#6B828E] w-3.5 h-3.5 rounded" value="Gloria" checked>
+                                <span>Gloria</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1 cursor-pointer">
+                                <input type="checkbox" class="exp-participant accent-[#6B828E] w-3.5 h-3.5 rounded" value="Ada" checked>
+                                <span>Ada</span>
+                            </label>
+                        </div>
+                    </div>
+                    <button id="splitSubmitBtn" onclick="submitExpense()" class="w-full py-2 bg-[#6B828E] hover:bg-[#5B6D75] text-white font-semibold rounded-xl transition active:scale-95">
+                        新增這筆花費
+                    </button>
+                </div>
+
+                <!-- 依日期篩選標籤 -->
+                <div id="splitDayFilterBar" class="flex overflow-x-auto no-scrollbar gap-1.5 pb-0.5"></div>
+
+                <!-- 花費明細列表 -->
+                <div id="expenseList" class="space-y-2"></div>
+            </div>
+            <div class="px-5 py-3 border-t border-[#E6E1D8] bg-white flex justify-end gap-2">
+                <button onclick="copySplitSummary()" class="px-4 py-2 text-xs font-semibold bg-[#DFD3C3] hover:bg-[#EAE1D5] text-[#4A4E54] rounded-xl transition">
+                    <i class="fa-regular fa-copy mr-1"></i>複製結算到 LINE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: 行前備忘錄（馬拉松打包檢查 0/15） -->
+    <div id="checklistModal" class="fixed inset-0 bg-[#3B3F45]/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FAF8F5] rounded-2xl max-w-md w-full shadow-xl overflow-hidden border border-[#DCD6CD] max-h-[90vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-[#E6E1D8] flex items-center justify-between bg-white">
+                <h3 class="font-bold text-[#4A4E54] flex items-center gap-2">
+                    <i class="fa-solid fa-person-running text-[#9E7B78]"></i>馬拉松行前打包檢查
+                </h3>
+                <button onclick="toggleChecklistModal()" class="text-[#8C8881] hover:text-[#4A4E54]"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3 overflow-y-auto">
+                <div class="bg-white border border-[#DCD6CD] rounded-2xl p-3">
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="font-bold text-[#4A4E54]">打包進度（各自紀錄不互搶）</span>
+                        <span id="marathonPackProgress" class="font-mono font-bold text-[#9E7B78]">0/15 已完成</span>
+                    </div>
+                    <div class="w-full bg-[#EAE5DC] h-2 rounded-full overflow-hidden">
+                        <div id="marathonPackProgressBar" class="bg-[#9E7B78] h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div id="marathonPackList" class="space-y-2.5"></div>
+            </div>
+            <div class="px-5 py-3 border-t border-[#E6E1D8] bg-white flex justify-between items-center">
+                <button onclick="resetMarathonPack()" class="text-xs text-[#8C8881] hover:text-[#9E5B56] transition">重設勾選</button>
+                <button onclick="toggleChecklistModal()" class="px-4 py-2 text-xs font-semibold bg-[#6B828E] hover:bg-[#5B6D75] text-white rounded-xl transition">完成</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: 匯出討論結果 -->
+    <div
